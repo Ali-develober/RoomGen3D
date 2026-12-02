@@ -22,6 +22,7 @@ MMIS = ROOT / "data" / "mmis"
 
 
 def main():
+    """Command-line entry point. Split data/mmis/subset_clean.csv into a LoRA training set and a balanced FID hold-out."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--n-holdout", type=int, default=500)
     ap.add_argument("--seed", type=int, default=42)

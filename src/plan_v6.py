@@ -43,6 +43,7 @@ def _frame(p: dict):
     back = np.array([p["cx"], p["cz"]]) - f * p["d"] / 2
 
     def T(u, v):
+        """Map local piece coordinates (u across, v front-back) to plan coordinates."""
         u, v = np.asarray(u, float), np.asarray(v, float)
         P = back[None, :] + np.outer(u, r) + np.outer(v, f)
         return P
@@ -50,15 +51,18 @@ def _frame(p: dict):
 
 
 def _poly(ax, T, pts, **kw):
+    """Add a closed polygon given in piece coordinates."""
     pts = np.asarray(pts, float)
     ax.add_patch(Polygon(T(pts[:, 0], pts[:, 1]), closed=True, **kw))
 
 
 def _rect(ax, T, u0, v0, u1, v1, **kw):
+    """Add a rectangle given in piece coordinates."""
     _poly(ax, T, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], **kw)
 
 
 def draw_piece(ax, p: dict, model: str = "") -> None:
+    """Draw the plan symbol of one furniture piece in its own oriented frame."""
     T = _frame(p)
     w, d = p["w"], p["d"]
     a, b = -w / 2, w / 2
@@ -150,6 +154,7 @@ def draw_piece(ax, p: dict, model: str = "") -> None:
 
 
 def _walls(ax, lay: dict) -> None:
+    """Draw the four walls with door and window gaps, door leaf and swing, window lines."""
     W, D = lay["W"], lay["D"]
     t = WALL_T
     segs = {"S": ((0, 0), (W, 0)), "N": ((0, D), (W, D)), "W": ((0, 0), (0, D)), "E": ((W, 0), (W, D))}
@@ -198,6 +203,7 @@ def _walls(ax, lay: dict) -> None:
 
 
 def _dims(ax, W: float, D: float) -> None:
+    """Overall width and depth dimension lines outside the walls."""
     off = 0.45
     kw = dict(arrowprops=dict(arrowstyle="<->", lw=0.8, color=INK, shrinkA=0, shrinkB=0))
     ax.annotate("", (0, -off), (W, -off), **kw)
@@ -211,6 +217,7 @@ def _dims(ax, W: float, D: float) -> None:
 
 
 def _scale_bar(ax, W: float, D: float) -> None:
+    """Alternating black / white scale bar (2 m, or 1 m in narrow rooms)."""
     L = 2.0 if W >= 3.5 else 1.0                              # about half the room width
     x0, y = W - L, -0.75
     for k in range(int(L / 0.5)):
@@ -220,6 +227,7 @@ def _scale_bar(ax, W: float, D: float) -> None:
 
 
 def _cones(ax, shots: list, pano=None) -> list:
+    """Draw each shot's camera marker, view cone and letter; returns the artists."""
     arts = []
     for s in shots:
         x, z = s["pos"][0], s["pos"][2]

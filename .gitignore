@@ -24,3 +24,6 @@ __pycache__/
 .vscode/
 Thumbs.db
 .DS_Store
+
+# Packaged handoff (rebuilt from PAPER_HANDOFF.md + paper_assets/)
+paper_handoff.zip

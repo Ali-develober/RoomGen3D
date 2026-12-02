@@ -43,6 +43,7 @@ LORA_TARGETS = ["to_k", "to_q", "to_v", "to_out.0"]
 
 @dataclass
 class TrainConfig:
+    """LoRA training hyper-parameters (rank 8, alpha 8, LR 1e-4 cosine, 3000 steps x grad-accum 4, 512 px)."""
     base_model: str = "stable-diffusion-v1-5/stable-diffusion-v1-5"
     train_csv: str = "data/mmis/train.csv"
     image_root: str = "data/mmis"
@@ -73,6 +74,7 @@ class MMISDataset(Dataset):
     """Cleaned MMIS images -> (pixel tensor in [-1, 1], caption)."""
 
     def __init__(self, csv_path, image_root, resolution=512, extra_text_prob=0.0, seed=42):
+        """Read the training CSV; images are loaded lazily from image_root."""
         self.df = pd.read_csv(csv_path)
         self.root = Path(image_root)
         self.resolution = resolution
@@ -80,6 +82,7 @@ class MMISDataset(Dataset):
         self.seed = seed
 
     def __len__(self):
+        """Number of training images."""
         return len(self.df)
 
     def caption(self, i: int) -> str:
@@ -92,6 +95,7 @@ class MMISDataset(Dataset):
         return cap
 
     def __getitem__(self, i: int) -> dict:
+        """Preprocessed 512 px image tensor in [-1, 1] and its caption."""
         img = preprocess_for_training(load_rgb(self.root / self.df.iloc[i]["path"]), self.resolution)
         return {"pixel_values": to_model_tensor(img), "caption": self.caption(i)}
 
@@ -147,6 +151,7 @@ def build_optimizer(params, lr: float, eight_bit: bool = True):
 
 
 def build_lr_scheduler(optimizer, cfg: TrainConfig):
+    """Learning-rate schedule (cosine by default) over max_steps optimizer steps."""
     from diffusers.optimization import get_scheduler
     return get_scheduler(cfg.lr_scheduler, optimizer, num_warmup_steps=cfg.warmup_steps,
                          num_training_steps=cfg.max_steps)
@@ -156,6 +161,7 @@ def build_lr_scheduler(optimizer, cfg: TrainConfig):
 # One micro-step (one image)
 # --------------------------------------------------------------------------- #
 def encode_prompt(tokenizer, text_encoder, captions: list[str], device) -> torch.Tensor:
+    """CLIP text-encoder hidden states of the captions (padded to 77 tokens)."""
     ids = tokenizer(captions, padding="max_length", max_length=tokenizer.model_max_length,
                     truncation=True, return_tensors="pt").input_ids.to(device)
     return text_encoder(ids)[0]
@@ -181,6 +187,7 @@ def diffusion_loss(unet, vae, text_emb, pixel_values, noise_scheduler, gen: torc
 # Checkpoints (resumable)
 # --------------------------------------------------------------------------- #
 def lora_state_dict(unet) -> dict:
+    """LoRA weights of the UNet as a CPU state dict."""
     from peft.utils import get_peft_model_state_dict
     return {k: v.detach().cpu().clone() for k, v in get_peft_model_state_dict(unet).items()}
 
@@ -217,6 +224,7 @@ def save_checkpoint(out_dir: Path, step: int, unet, optimizer, lr_sched, scaler,
 
 
 def latest_checkpoint(out_dir) -> Path | None:
+    """Folder of the latest complete checkpoint (for resuming), or None."""
     f = Path(out_dir) / "latest.txt"
     if f.exists() and (Path(out_dir) / f.read_text().strip() / "training_state.pt").exists():
         return Path(out_dir) / f.read_text().strip()
@@ -258,6 +266,7 @@ def init_loss_log(path: Path, resume_step: int) -> None:
 
 
 def append_loss(path: Path, row: dict) -> None:
+    """Append one row (step, loss, lr, s/step, VRAM) to the loss CSV."""
     with open(path, "a", newline="") as f:
         csv.DictWriter(f, LOSS_FIELDS).writerow(row)
 
@@ -333,6 +342,7 @@ def validation_grid(models: dict, cfg: TrainConfig, step: int, device, out_path:
 # Main loop
 # --------------------------------------------------------------------------- #
 def train(cfg: TrainConfig, resume: bool = True, val_at_start: bool = True) -> None:
+    """Train the LoRA (fp16, gradient checkpointing, 8-bit AdamW, resumable checkpoints, validation grids)."""
     from tqdm import tqdm
     from .utils import set_seed
 

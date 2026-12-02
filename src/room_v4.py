@@ -234,6 +234,7 @@ def build_meshes(dist: np.ndarray, hires: np.ndarray, res_v3: dict, ana: dict, i
 
 
 def export(meshes: dict, out_dir, tag: str = "v4") -> dict:
+    """Write the v4 inside and dollhouse meshes as .glb files and return their paths."""
     from pathlib import Path
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)

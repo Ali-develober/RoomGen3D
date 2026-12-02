@@ -38,6 +38,7 @@ FIG, TAB = ROOT / "results" / "figures", ROOT / "results" / "tables"
 
 
 def main():
+    """Command-line entry point. Clean the MMIS subset: score every image, pick thresholds from the score distributions, drop blurry / badly exposed images and pHash near-duplicates, ..."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0, help="only clean N already-downloaded images (test)")
     ap.add_argument("--k", type=float, default=1.5, help="Tukey fence multiplier")

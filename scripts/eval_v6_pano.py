@@ -63,6 +63,7 @@ def parse_config(name: str) -> dict:
 
 
 def room_df(which: str) -> pd.DataFrame:
+    """Rooms of the v6 panorama experiment (dev5 sweep rooms or all 26)."""
     df = C.rooms()
     if which == "dev5":
         return df[(df.set == "dev") & df.prompt.str.contains("scandinavian")].reset_index(drop=True)
@@ -72,12 +73,14 @@ def room_df(which: str) -> pd.DataFrame:
 
 
 def scene_of(prompt: str, seed: int):
+    """Layout, proxy scene and renderer of a prompt + seed."""
     sc = S.build(LV.generate(prompt, seed))
     return sc, S.Renderer(sc)
 
 
 # --------------------------------------------------------------------------- #
 def stage_gen(df, configs):
+    """Generate the panoramas of each configuration, one conditioning model at a time (resumable)."""
     by_cond = {}
     for c in configs:
         by_cond.setdefault(parse_config(c)["cond"], []).append(c)
@@ -123,6 +126,7 @@ def views_of(cfg: str, r) -> tuple[list, list]:
 
 
 def save_views(cfg, df):
+    """Level perspective views of the panoramas, pixel-aligned with the proxy renders."""
     d = OUT / cfg / "views"
     d.mkdir(parents=True, exist_ok=True)
     for r in df.itertuples():
@@ -146,6 +150,7 @@ def struct_edges(inst: np.ndarray) -> np.ndarray:
 
 
 def edge_metrics(img: np.ndarray, inst: np.ndarray) -> dict:
+    """Structure-edge recall and straight-line share of a view against the proxy instance edges."""
     g = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
     can = cv2.Canny(cv2.GaussianBlur(g, (0, 0), 1.2), 40, 110) > 0
     se = struct_edges(inst)
@@ -186,10 +191,12 @@ CLASS_ADE = {"bed": [ADE["bed"]], "chair": [ADE["chair"], ADE["armchair"], ADE["
 
 
 def classes_for(cls: str) -> list:
+    """ADE20K classes that count as a given layout furniture class."""
     return CLASS_ADE.get(cls, CABS)
 
 
 def instance_metrics(seg: np.ndarray, prox: dict, lay: dict) -> list:
+    """Per piece: share of the proxy's mask segmented as a matching class in the generated view."""
     rows = []
     inst = prox["inst"]
     n = inst.size
@@ -271,6 +278,7 @@ def an_align(disp: np.ndarray, z: np.ndarray, ok: np.ndarray) -> np.ndarray:
 
 
 def stage_clip(cfgs, df):
+    """CLIP Score of the views of every configuration."""
     model, proc = ev.load_clip(DEVICE)
     for cfg in cfgs:
         out = OUT / cfg / "clip.csv"
@@ -286,6 +294,7 @@ def stage_clip(cfgs, df):
 
 
 def stage_kid(cfgs, df) -> pd.DataFrame:
+    """KID of every configuration's views against the MMIS hold-out images."""
     hold = ev.load_holdout(ROOT / "data/mmis/fid_holdout.csv", ROOT / "data/mmis")
     sets = {}
     for cfg in cfgs:
@@ -320,6 +329,7 @@ def v5_demo_rows() -> pd.DataFrame:
 
 
 def report(cfgs, df, tag="v6_pano"):
+    """Per-room and summary tables of the panorama experiment."""
     per = []
     for cfg in cfgs:
         if not (OUT / cfg / "metrics.csv").exists():
@@ -340,6 +350,7 @@ def report(cfgs, df, tag="v6_pano"):
 
 
 def main():
+    """Command-line entry point. Panorama on the proxy scene - sweep of the depth conditioning and gates."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", default="all")
     ap.add_argument("--configs", default="cn_small_s0.7_e1.0")

@@ -60,6 +60,7 @@ THRS = [0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6]
 
 
 def rooms(limit=None):
+    """Bench rooms for the v4 milestone-5 experiments."""
     rows = []
     for r in mb.rooms().itertuples():
         d = mb.OUT / r.id
@@ -74,17 +75,20 @@ def rooms(limit=None):
 
 
 def load(r):
+    """Distance map and v3 class map of a room."""
     cm = cv2.imread(str(r.ana / "class_v3.png"), cv2.IMREAD_UNCHANGED).astype(np.int32)
     return np.load(r.dist), cm
 
 
 # --------------------------------------------------------------------------- #
 def dog_std(g, m):
+    """Std of the 1-4 px difference-of-Gaussians band inside mask m (texture energy)."""
     b = cv2.GaussianBlur(g, (0, 0), 1.0) - cv2.GaussianBlur(g, (0, 0), 4.0)
     return float(b[m].std()) if m.sum() > 200 else np.nan
 
 
 def part_fill(df, id2label):
+    """Hidden-area fill comparison: synthetic holes (PSNR / SSIM) and real holes (energy, darkness, BRISQUE)."""
     import piq
     rows, real, ex = [], [], []
     rng = np.random.default_rng(0)
@@ -171,6 +175,7 @@ def part_fill(df, id2label):
 
 # --------------------------------------------------------------------------- #
 def part_open(df, id2label):
+    """Open-side detection: threshold choice on dev, false-open rate and area error."""
     rows, demo = [], []
     for r in tqdm(list(df.itertuples()), desc="open sides"):
         dist, cm = load(r)
@@ -239,6 +244,7 @@ def part_open(df, id2label):
 
 # --------------------------------------------------------------------------- #
 def part_doors(df, id2label):
+    """Door / window detection on refined perspective views against the layout openings."""
     from src.floorplan import class_ids
     model, proc = ins.load_panoptic(DEVICE)
     door_ids = class_ids(id2label, list(pv.OPENING_CLASSES))
@@ -291,6 +297,7 @@ def part_doors(df, id2label):
 
 
 def main():
+    """Command-line entry point. The remaining v3 weaknesses: hidden-area fill, open-plan sides, doors / windows on refined views."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--part", default="all")
     ap.add_argument("--limit", type=int, default=None)

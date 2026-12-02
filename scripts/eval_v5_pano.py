@@ -52,6 +52,7 @@ CONFIGS = ["sd21", "xl_redmond", "xl_pgg"]
 
 
 def stage_gen(df, configs, template=None, negative=None, out=OUT, steps=None):
+    """Generate the panoramas of each configuration (resumable)."""
     for cfg in configs:
         d = out / cfg
         d.mkdir(parents=True, exist_ok=True)
@@ -96,6 +97,7 @@ def stage_gen(df, configs, template=None, negative=None, out=OUT, steps=None):
 
 
 def stage_esrgan(df, out=OUT):
+    """Real-ESRGAN x2 for the SD 2.1 source panoramas."""
     d = out / "sd21"
     todo = [r for r in df.itertuples() if (d / f"{r.id}_native.png").exists() and not (d / f"{r.id}.png").exists()]
     if not todo:
@@ -152,6 +154,7 @@ def stage_geometry(df, configs, out=OUT):
 
 
 def stage_views(df, configs, out=OUT):
+    """Level perspective views of every panorama (resumable)."""
     vpath = out / "views.csv"
     have = pd.read_csv(vpath) if vpath.exists() else pd.DataFrame(columns=["config", "id"])
     rows = []
@@ -171,6 +174,7 @@ def stage_views(df, configs, out=OUT):
 
 
 def stage_clip(df, configs, out=OUT):
+    """CLIP Score of the views."""
     model, proc = ev.load_clip(DEVICE)
     rows = []
     for c in configs:
@@ -186,6 +190,7 @@ def stage_clip(df, configs, out=OUT):
 
 
 def per_room(df, configs, out=OUT) -> pd.DataFrame:
+    """Per-room metrics table of every configuration."""
     rows = []
     for c in configs:
         for r in df.itertuples():
@@ -200,6 +205,7 @@ def per_room(df, configs, out=OUT) -> pd.DataFrame:
 
 
 def kid(per: pd.DataFrame, out=OUT) -> pd.DataFrame:
+    """KID / FID of each configuration's views against the MMIS hold-out images."""
     hold = ev.load_holdout(ROOT / "data/mmis/fid_holdout.csv", ROOT / "data/mmis")
     rows = []
     for split in ("dev", "test", "demo"):
@@ -220,6 +226,7 @@ COLS = ["seconds", "peak_vram_gb", "peak_ram_gb", "boxiness", "area_m2", "d_near
 
 
 def decide(summ: pd.DataFrame) -> dict:
+    """Fixed rule: gates (no failures, RAM, seam), then mean rank on the dev rooms."""
     dev = summ[summ["set"] == "dev"].set_index("config")
     ok = dev[(dev["failures"] == 0) & (dev["peak_ram_gb"] < 15) & (dev["seam_ratio_median"] <= 1.5)].copy()
     ranks = pd.DataFrame({"kid": ok["kid_x1e3"].rank(), "clip": ok["clip"].rank(ascending=False),
@@ -234,6 +241,7 @@ def decide(summ: pd.DataFrame) -> dict:
 
 
 def report(df, configs, out=OUT, tag="v5_pano"):
+    """Write the per-room / summary tables and the decision JSON."""
     per = per_room(df, configs, out)
     per.to_csv(vc.TAB / f"{tag}_per_room.csv", index=False)
     g = per.groupby(["config", "set"])
@@ -252,6 +260,7 @@ def report(df, configs, out=OUT, tag="v5_pano"):
 
 
 def figure(df, configs, out=OUT, tag="v5_pano", n=4):
+    """View crops of the configurations for a few rooms."""
     ids = [r.id for r in df.itertuples() if r.set in ("dev", "demo")][:: max(1, len(df) // n)][:n]
     fig, axes = plt.subplots(len(ids), len(configs), figsize=(6.5 * len(configs), 3.6 * len(ids)), dpi=80, squeeze=False)
     for i, rid in enumerate(ids):
@@ -269,6 +278,7 @@ def figure(df, configs, out=OUT, tag="v5_pano", n=4):
 
 
 def main():
+    """Command-line entry point. A better panorama source: SDXL (2048 x 1024, two 360 degree adapters) vs the current generator."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--configs", nargs="+", default=CONFIGS)
     ap.add_argument("--sets", nargs="+", default=["dev", "test", "demo"])

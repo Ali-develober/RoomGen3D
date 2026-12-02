@@ -27,15 +27,18 @@ T, F = ROOT / "results/tables", ROOT / "results/figures"
 
 
 def rgb(p):
+    """Read an image file as RGB."""
     return cv2.cvtColor(cv2.imread(str(p)), cv2.COLOR_BGR2RGB)
 
 
 def row(milestone, metric, before, after, better, note=""):
+    """One before / after row of the summary table."""
     return {"milestone": milestone, "metric": metric, "v2 (before)": before, "v3 (after)": after,
             "better": better, "note": note}
 
 
 def table() -> pd.DataFrame:
+    """v2 vs v3 summary table built from the milestone tables."""
     r = []
     s = pd.read_csv(T / "inst_summary.csv").set_index(["split", "method"])
     for m, c, b in (("instance F1 (any class, IoU>=0.5)", "f1_any", "higher"), ("instance precision", "precision_any", "higher"),
@@ -85,6 +88,7 @@ def table() -> pd.DataFrame:
 
 
 def figures():
+    """Summary figure per demo room (panorama, dollhouses, plans)."""
     rows = []
     for prompt, seed in pl.DEMO_PROMPTS:
         d = ROOT / "outputs/room360" / pl.slug(prompt, seed)
@@ -119,6 +123,7 @@ def figures():
 
 
 def main():
+    """Command-line entry point. One summary figure per demo room and one before / after table of all milestones."""
     df = table()
     df.to_csv(T / "v3_summary.csv", index=False, float_format="%.4f")
     pd.set_option("display.width", 250)

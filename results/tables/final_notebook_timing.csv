@@ -1,0 +1,9 @@
+,seconds
+2_datasets,1.1
+3_preprocessing,7.8
+4_generation_2d,28.3
+5_layout_scene,1.2
+6_panorama_load,1.5
+7a_depth_nyu,4.7
+7b_single_view_3d,3.9
+9_evaluation_tables,0.0

@@ -34,6 +34,7 @@ OUT = ROOT / "outputs" / "v6_scene"
 
 
 def rules() -> pd.DataFrame:
+    """Rule violations and missing pieces over 1400 layouts (5 rooms x 14 styles x 20 seeds)."""
     rows = []
     for room in LV.ROOMS:
         for style in LV.STYLES:
@@ -46,6 +47,7 @@ def rules() -> pd.DataFrame:
 
 
 def rooms() -> tuple[pd.DataFrame, list]:
+    """Scene statistics of the evaluation rooms and the demo scenes for the figure."""
     rows, demo = [], []
     for r in C.rooms().itertuples():
         lay = LV.generate(r.prompt, r.seed)
@@ -73,6 +75,7 @@ def rooms() -> tuple[pd.DataFrame, list]:
 
 
 def coverage(rule_df: pd.DataFrame) -> pd.DataFrame:
+    """Asset-library coverage of the classes the layouts need."""
     need = Counter()
     for room in LV.ROOMS:
         for style in LV.STYLES[:4]:
@@ -88,6 +91,7 @@ def coverage(rule_df: pd.DataFrame) -> pd.DataFrame:
 
 
 def figure(demo: list) -> None:
+    """Demo figure: plan, shot of the proxy, depth condition and instance colours."""
     tiles = []
     for prompt, plan, sh, dc, ic in demo:
         h = 360
@@ -111,6 +115,7 @@ def figure(demo: list) -> None:
 
 
 def main():
+    """Command-line entry point. Layout rule violations, asset coverage per class, scene build / render time."""
     t0 = time.perf_counter()
     rd = rules()
     rd.to_csv(C.TAB / "v6_scene_rules.csv", index=False)

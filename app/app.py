@@ -150,10 +150,12 @@ def viewer_html(glb_path: str, target_z: float, fov_deg: float = r3.DEFAULT_FOV_
 
 
 def _src(glb_path: str) -> str:
+    """Gradio file URL of a local .glb."""
     return "/gradio_api/file=" + quote(str(Path(glb_path).resolve()).replace("\\", "/"), safe="/:")
 
 
 def _mv(src: str, attrs: str, note: str, bg: str = "#ffffff", tone: str = "neutral") -> str:
+    """HTML of a <model-viewer> element (local script) with a caption."""
     return (f'<model-viewer src="{src}" camera-controls disable-pan interaction-prompt="none" {attrs} '
             f'interpolation-decay="100" shadow-intensity="0" exposure="1" tone-mapping="{tone}" '
             f'style="width:100%;max-width:760px;aspect-ratio:4/3;height:auto;margin:0 auto;display:block;'
@@ -684,6 +686,7 @@ def run_360_v6(prompt: str, seed: float, extra: dict | None = None):
              "C": "C: south wall", "D": "D: west wall"}
 
     def cap(n):
+        """Gallery caption of shot n with its framing test result."""
         c = cams[n]
         return (f"{names[n]} ({'valid' if c['valid'] else 'not valid'}: main group {100 * c['main_share']:.0f} %, "
                 f"floor {100 * c['floor_share']:.0f} %, near {100 * c['near_share']:.0f} %; {c['hfov']:.0f}° FOV, "
@@ -785,6 +788,7 @@ def plan_text(plan: dict) -> str:
 
 
 def build() -> gr.Blocks:
+    """Build the Gradio interface (Quick and 360 Room modes, outputs, viewers, downloads)."""
     with gr.Blocks(title="RoomGen3D") as demo:
         gr.Markdown("# RoomGen3D\nText prompt → interior design. Prompts like *a coastal style bedroom* work best "
                     "(bedroom, living room, kitchen, dining room or bathroom + a style). **360° Room** designs the "

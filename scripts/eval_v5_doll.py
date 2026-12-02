@@ -49,6 +49,7 @@ METHODS = PREREG + EXTRA
 
 
 def furniture_share(seg, tex, id2label, obj_ids):
+    """Share of texture pixels segmented as furniture (residual furniture on walls / floors)."""
     from src import analysis as an
     s = min(1.0, 1024 / max(tex.shape[:2]))
     im = cv2.resize(tex, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s < 1 else tex
@@ -57,6 +58,7 @@ def furniture_share(seg, tex, id2label, obj_ids):
 
 
 def load_room(r, id2label):
+    """Load a v5 room's panorama, analysis and box."""
     meta = json.loads((SHOTS / r.id / "meta.json").read_text())
     n = meta["name"]
     g = np.load(ROOT / "outputs/v5_rooms" / r.id / f"{n}_geo.npz")
@@ -69,6 +71,7 @@ def load_room(r, id2label):
 
 
 def planes_for(method, dist, ana, hires, res, id2label):
+    """Wall / floor textures of a room with the given dollhouse method."""
     box = res["box"]
     if method == "v4":
         sh = rb.build_shell(box, hires, dist, r4.DEFAULTS["fill"], texel_m=0.005, max_tex=4096, band_m=0.0)
@@ -82,6 +85,7 @@ def planes_for(method, dist, ana, hires, res, id2label):
 
 
 def stage_run(df, methods):
+    """Build and measure the plane textures of every room and method (resumable)."""
     from src import analysis as an
     from src.floorplan import FURNITURE, class_ids
     id2label = vc.ade_id2label()
@@ -124,6 +128,7 @@ def stage_run(df, methods):
 
 
 def report(tag="v5_doll"):
+    """Summary table and decision JSON of the dollhouse experiment."""
     met = pd.read_csv(OUT / "metrics.csv")
     met["is_floor"] = met["plane"] == "floor"
     summ = met.groupby(["set", "method"])[["furniture_share", "brisque", "noise", "seconds"]].mean().reset_index()
@@ -145,6 +150,7 @@ def report(tag="v5_doll"):
 
 
 def main():
+    """Command-line entry point. A clean dollhouse (furniture removed from wall / floor textures, flat-coloured hidden faces)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--sets", nargs="+", default=["dev"])
     ap.add_argument("--methods", nargs="+", default=METHODS)

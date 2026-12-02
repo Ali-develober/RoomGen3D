@@ -71,6 +71,7 @@ _LAMA = {}
 
 
 def load_lama(device):
+    """Load the LaMa TorchScript inpainting model once (cached) on `device`."""
     if "m" not in _LAMA:
         m = torch.jit.load(str(LAMA), map_location="cpu").eval()
         _LAMA["m"] = m.to(device)
@@ -78,6 +79,7 @@ def load_lama(device):
 
 
 def free_lama():
+    """Drop the cached LaMa model so its memory can be released."""
     _LAMA.clear()
 
 
@@ -107,6 +109,7 @@ _SD = {}
 
 
 def load_sd_inpaint(device):
+    """Load the SD 1.5 inpainting pipeline once (cached); only used in the v5 dollhouse comparison."""
     if "p" not in _SD:
         from diffusers import DDIMScheduler, StableDiffusionInpaintPipeline
         from .generate_2d import BASE_MODEL
@@ -119,11 +122,13 @@ def load_sd_inpaint(device):
 
 
 def free_sd():
+    """Drop the cached SD inpainting pipeline."""
     _SD.clear()
 
 
 @torch.inference_mode()
 def sd_fill(img: np.ndarray, mask: np.ndarray, kind: str, device, max_side: int = 768, seed: int = 0) -> np.ndarray:
+    """Inpaint the masked region with SD 1.5 (plain wall / floor prompt) at <= `max_side` px and paste it back."""
     from PIL import Image
     pipe = load_sd_inpaint(device)
     h, w = mask.shape
@@ -158,6 +163,7 @@ def colour_match(img: np.ndarray, mask: np.ndarray, weight: float = 0.7, min_sha
 
 
 def fill(img: np.ndarray, mask: np.ndarray, method: str, kind: str, device=None) -> np.ndarray:
+    """Fill the masked texels of a plane texture: none, telea, lama, lamacc (colour-matched), lamabase, sd, or a room_box method."""
     if not mask.any() or method == "none":
         return img
     if method == "telea":

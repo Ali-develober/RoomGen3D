@@ -87,10 +87,12 @@ CATALOG: dict[str, list] = {
 
 
 def _path(src: str, mid: str) -> Path:
+    """Local file of a library model: Kenney models are single .glb files, Poly Haven models are .gltf folders."""
     return KENNEY / f"{mid}.glb" if src == K else POLYHAVEN / mid / f"{mid}.gltf"
 
 
 def _rot_y(a_deg: float) -> np.ndarray:
+    """3x3 rotation matrix about the vertical (y) axis by `a_deg` degrees."""
     a = np.deg2rad(a_deg)
     return np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
 

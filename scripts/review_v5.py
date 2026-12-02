@@ -41,6 +41,7 @@ OUT = ROOT / "outputs" / "v5_review"
 
 
 def serve():
+    """Serve the project root over HTTP on a free port (for the headed browser review)."""
     h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))
     h.log_message = lambda *a, **k: None
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), h)
@@ -49,16 +50,19 @@ def serve():
 
 
 def rel(p: Path) -> str:
+    """URL path of a project file."""
     return "/" + str(Path(p).resolve().relative_to(ROOT)).replace("\\", "/")
 
 
 def mv(src, attrs, bg, tone="neutral", el="mv"):
+    """<model-viewer> element HTML with the given attributes."""
     return (f'<model-viewer id="{el}" src="{src}" camera-controls disable-pan interaction-prompt="none" loading="eager" reveal="auto" {attrs} '
             f'interpolation-decay="1000" shadow-intensity="0" exposure="1" tone-mapping="{tone}" '
             f'style="width:960px;height:720px;display:block;background:{bg}"></model-viewer>')
 
 
 def page(version, d, meta, hero_yaw_A=None, cam_h=1.4):
+    """Review page of one room (shots, Inside, dollhouse, plan)."""
     shots = meta["shots"]
     imgs = "".join(f'<figure><img src="{rel(d / "shots" / s["file"])}" style="width:300px"><figcaption>{s["caption"]}'
                    f'</figcaption></figure>' for s in shots)
@@ -88,17 +92,20 @@ def page(version, d, meta, hero_yaw_A=None, cam_h=1.4):
 
 
 def grab(loc) -> np.ndarray:
+    """Screenshot of a page element as an RGB array."""
     b = loc.screenshot()
     return cv2.cvtColor(cv2.imdecode(np.frombuffer(b, np.uint8), cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
 
 
 def wait_mv(pg, el):
+    """Wait until a <model-viewer> element has loaded its model."""
     pg.locator(f'#{el}').scroll_into_view_if_needed()
     pg.wait_for_function(f"() => {{ const m = document.getElementById('{el}'); return m && m.loaded; }}", timeout=180000)
     pg.wait_for_timeout(1200)
 
 
 def hero_yaw_A_v4(slug, yaw_B):
+    """Hero yaw of the v4 room in the frame of its panorama."""
     from src import room_box as rb
     d = ROOT / "outputs/room360" / slug
     dist = np.load(d / "distance.npy")
@@ -109,6 +116,7 @@ def hero_yaw_A_v4(slug, yaw_B):
 
 
 def main():
+    """Command-line entry point. Headed-browser screenshots of what the owner sees, v4 and v5, for the six demo rooms."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--round", type=int, default=1)
     ap.add_argument("--headless", action="store_true")

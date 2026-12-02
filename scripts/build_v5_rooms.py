@@ -38,15 +38,18 @@ DEVICE = torch.device("cuda")
 
 
 def out_dir(r):
+    """Output folder of a room: outputs/v5_demo for the demo rooms, outputs/v5_built otherwise."""
     return ROOT / "outputs/v5_demo" / r.id[len("demo_"):] if r.set == "demo" else ROOT / "outputs/v5_built" / r.id
 
 
 def shot_config():
+    """Rule-selected shot re-render configuration (v5_shots_decision.json)."""
     d = p5.decision("v5_shots_decision.json") or {}
     return d.get("selected", "cn_lora_s0.45")
 
 
 def main():
+    """Command-line entry point. Build complete v5 rooms (PLAN_V5) for the demo rooms (or any v5_common set) from the milestone-2 selection."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--sets", nargs="+", default=["demo"])
     ap.add_argument("--limit", type=int, default=None)

@@ -14,9 +14,11 @@ sys.path.insert(0, str(ROOT))
 
 
 def main():
+    """Command-line entry point. One table of every metric (results/tables/v6_summary.csv), v5 vs v6 where both exist."""
     rows = []
 
     def add(ms, metric, data, v5, v6, better="", note=""):
+        """Append one v5 vs v6 row."""
         rows.append({"milestone": ms, "metric": metric, "data": data, "v5": v5, "v6": v6, "better": better, "note": note})
 
     rules = pd.read_csv(TAB / "v6_scene_rules.csv")

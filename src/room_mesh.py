@@ -106,10 +106,12 @@ def box_planes(plan: dict, pts: np.ndarray | None = None) -> tuple[list[dict], d
 # Wrap-aware grid helpers
 # --------------------------------------------------------------------------- #
 def _pad(a: np.ndarray, p: int = WRAP_PAD) -> np.ndarray:
+    """Wrap-pad an equirectangular array by p columns on both sides."""
     return np.concatenate([a[:, -p:], a, a[:, :p]], 1)
 
 
 def _crop(a: np.ndarray, p: int = WRAP_PAD) -> np.ndarray:
+    """Remove the wrap padding added by _pad."""
     return a[:, p:-p]
 
 
@@ -119,6 +121,7 @@ def _ext(a: np.ndarray) -> np.ndarray:
 
 
 def _wrap_filter(fn, img: np.ndarray, p: int) -> np.ndarray:
+    """Apply a 2D filter to a wrap-padded copy so the panorama seam is filtered like any other column."""
     return fn(cv2.copyMakeBorder(img, 0, 0, p, p, cv2.BORDER_WRAP))[:, p:-p]
 
 
@@ -159,6 +162,7 @@ def build_room_mesh(dist: np.ndarray, rgb: np.ndarray, class_map: np.ndarray, id
     cut_h, cut_v = tm.depth_cuts(_ext(d0), _ext(e0), weak)
 
     def up(m):                                                      # grid mask -> texture-resolution mask
+        """Grid-resolution mask -> texture-resolution mask (nearest neighbour)."""
         return cv2.resize(m.astype(np.uint8), (tw, th), interpolation=cv2.INTER_NEAREST) > 0
 
     layers = [{"depth": d0, "valid": np.ones((h, w), bool), "tex": rgb, "cuts": (cut_h, cut_v)}]
@@ -260,6 +264,7 @@ class Raycaster:
     """Exact ray casting against a triangle mesh (Open3D), with texture lookup."""
 
     def __init__(self, mesh: dict):
+        """Build an Open3D ray-casting scene from a room mesh dict."""
         import open3d as o3d
         self.o3d = o3d
         self.mesh = mesh

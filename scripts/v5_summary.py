@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 
 
 def j(name):
+    """Read a JSON from results/tables (None if missing)."""
     try:
         return json.loads((TAB / name).read_text())
     except (OSError, ValueError):
@@ -22,9 +23,11 @@ def j(name):
 
 
 def main():
+    """Command-line entry point. One table with every before / after metric of the round (results/tables/v5_summary.csv), read from the milestone tables. 'data' says which rooms; ..."""
     rows = []
 
     def add(m, metric, data, v4, v5, higher_better):
+        """Append one v4 vs v5 row (with the 'better' flag)."""
         better = None if higher_better is None else (v5 > v4 if higher_better else v5 < v4)
         rows.append({"milestone": m, "metric": metric, "data": data, "v4": v4, "v5": v5, "v5_better": better})
 

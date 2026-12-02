@@ -55,6 +55,7 @@ def panos(df, k, gen) -> list[tuple]:
 
 
 def stage_cand(df, k, gen):
+    """Generate the candidate panoramas of every room (resumable)."""
     todo = [(r, n, p) for r, n, p in panos(df, k, gen) if n != "before" and not p.exists()]
     if not todo:
         return
@@ -79,6 +80,7 @@ def stage_cand(df, k, gen):
 
 
 def stage_geo(df, k, gen):
+    """DAP depth, SegFormer and box fit of every candidate."""
     id2label = vc.ade_id2label()
     todo = [(r, n, p) for r, n, p in panos(df, k, gen) if p.exists() and not (OUT / r.id / f"{n}_geo.npz").exists()]
     if not todo:
@@ -102,6 +104,7 @@ def stage_geo(df, k, gen):
 
 
 def stage_inst(df, k, gen):
+    """Mask2Former instances of every candidate."""
     id2label = vc.ade_id2label()
     todo = [(r, n, p) for r, n, p in panos(df, k, gen) if (OUT / r.id / f"{n}_geo.npz").exists()
             and not (OUT / r.id / f"{n}_inst.json").exists()]
@@ -120,6 +123,7 @@ def stage_inst(df, k, gen):
 
 
 def load_ana(rid, n):
+    """Cached class / instance maps of a candidate."""
     a = np.load(OUT / rid / f"{n}_inst.npz")
     return {"class_map": a["class_map"].astype(np.int32), "inst_map": a["inst_map"].astype(np.int32),
             "instances": json.loads((OUT / rid / f"{n}_inst.json").read_text())}
@@ -137,6 +141,7 @@ def v4_hero(box, ana, id2label, dist, room):
 
 
 def stage_shots(df, k, gen):
+    """Cameras and design shots of every candidate."""
     id2label = vc.ade_id2label()
     path = OUT / "shots.csv"
     have = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=["id", "name"])
@@ -187,6 +192,7 @@ def pick_table(sh: pd.DataFrame, k: int, w: dict) -> pd.DataFrame:
 
 
 def report(k):
+    """Summary of the camera experiment."""
     sh = pd.read_csv(OUT / "shots.csv")
     sh["v_valid"] = sh["v_valid"].astype(bool)
     rows = []
@@ -250,6 +256,7 @@ def report(k):
 
 
 def main():
+    """Command-line entry point. Candidates, camera / room-size measures, shot validity."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", default="all")
     ap.add_argument("--sets", nargs="+", default=["dev", "test", "demo"])

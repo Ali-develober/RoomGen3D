@@ -19,6 +19,7 @@ from src.train_lora import TrainConfig, estimate_total_time, train  # noqa: E402
 
 
 def parse_args() -> tuple[TrainConfig, argparse.Namespace]:
+    """TrainConfig from the command line (one flag per field) plus --smoke / --no-resume."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for f in fields(TrainConfig):
         ap.add_argument(f"--{f.name.replace('_', '-')}", type=type(f.default), default=f.default)
@@ -38,6 +39,7 @@ def parse_args() -> tuple[TrainConfig, argparse.Namespace]:
 
 
 def main():
+    """Command-line entry point. Train the interior-design LoRA on SD v1.5 (see src/train_lora.py)."""
     cfg, args = parse_args()
     train(cfg, resume=not args.no_resume, val_at_start=not args.no_val_at_start)
     if args.smoke:

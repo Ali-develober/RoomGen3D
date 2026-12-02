@@ -75,6 +75,7 @@ VARIANTS = {
 
 
 def room_list(limit=None):
+    """Bench and demo rooms for the v4 3D-view experiment."""
     rows = []
     for r in mb.rooms().itertuples():
         if r.layout_seed in (1, 5):
@@ -90,6 +91,7 @@ def room_list(limit=None):
 
 
 def hires_for(r, net) -> np.ndarray:
+    """4096 panorama of a room (cached, or made with Real-ESRGAN views)."""
     if r.hires is not None:
         return mb.rgb(r.hires)
     p = CACHE / f"{r.id}_4096.png"
@@ -100,6 +102,7 @@ def hires_for(r, net) -> np.ndarray:
 
 
 def main():
+    """Command-line entry point. A sharp, clean 3D view - offline part (exact ray casting, bilinear texture lookup, 2x supersampling; the real browser is scripts/viewer_check_v4.py)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=None)
     a = ap.parse_args()
@@ -218,6 +221,7 @@ def main():
 
 
 def _with_kinds(res):
+    """Mesh with a face-kind array (fills one in when missing)."""
     m = res["mesh"]
     if "face_kind" in m and m["face_kind"] is not None and len(m["face_kind"]) == len(m["faces"]):
         return m

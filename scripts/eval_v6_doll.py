@@ -39,6 +39,7 @@ DEVICE = "cuda"
 
 
 def main():
+    """Command-line entry point. Dollhouse metrics of the six v6 demo rooms: furniture count vs the layout, and the v5 texture measures."""
     from src import dollhouse_v5 as dv
     from src.floorplan import FURNITURE, class_ids
     id2label = vc.ade_id2label()

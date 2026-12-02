@@ -72,11 +72,13 @@ def extent(p: dict) -> tuple[float, float, float, float]:
 
 
 def front_dir(yaw: float) -> np.ndarray:
+    """Unit plan vector (x, z) a piece faces for yaw in degrees (0 = +z)."""
     a = np.deg2rad(yaw)
     return np.array([np.sin(a), np.cos(a)])
 
 
 def _overlap(a, b, gap=GAP) -> bool:
+    """True if two extents (x0, z0, x1, z1) are closer than `gap` metres."""
     return not (a[2] + gap <= b[0] or b[2] + gap <= a[0] or a[3] + gap <= b[1] or b[3] + gap <= a[1])
 
 
@@ -94,7 +96,9 @@ def front_strip(p: dict, depth: float = ACCESS) -> tuple:
 
 
 class Layout:
+    """Rule-based v6 room layout: size, door, windows and oriented wall-aligned furniture pieces."""
     def __init__(self, room: str, style: str, seed: int):
+        """Draw room size and ceiling height for `room` with a seeded generator, then place the door."""
         self.rng = np.random.default_rng(seed)
         r = self.rng
         (w0, w1), (d0, d1) = ROOMS[room]
@@ -106,6 +110,7 @@ class Layout:
 
     # walls ---------------------------------------------------------------- #
     def wall_len(self, wall: str) -> float:
+        """Length of a wall (N / S walls run along the width, E / W along the depth)."""
         return self.W if wall in ("N", "S") else self.D
 
     def on_wall(self, wall: str, s: float, w: float, d: float) -> tuple[float, float, int]:
@@ -120,10 +125,12 @@ class Layout:
         return self.W - d / 2, s, 270
 
     def spans(self, wall: str, kinds=("door", "window")) -> list[tuple[float, float]]:
+        """(start, end) spans of the openings of the given kinds on a wall."""
         return [(o["c"] - o["w"] / 2, o["c"] + o["w"] / 2) for o in self.openings if o["wall"] == wall and o["kind"] in kinds]
 
     # openings ------------------------------------------------------------- #
     def _door(self) -> dict:
+        """Place the door (usually near a corner) on a random wall."""
         wall = str(self.rng.choice(["S", "E", "W", "N"]))
         L = self.wall_len(wall)
         near_corner = self.rng.random() < 0.6                     # doors are usually near a corner
@@ -138,6 +145,7 @@ class Layout:
         return o
 
     def add_window(self, wall: str, width: float | None = None) -> dict | None:
+        """Add a 1.0-1.5 m window on a free part of `wall`; None if it does not fit."""
         L = self.wall_len(wall)
         w = round(float(width or self.rng.uniform(1.0, 1.5)), 2)
         if L < w + 0.8:
@@ -154,6 +162,7 @@ class Layout:
 
     # placement ------------------------------------------------------------ #
     def free(self, p: dict, ignore=()) -> bool:
+        """True if piece p fits: inside the room, no overlap, access strips free, nothing tall in front of openings."""
         e = extent(p)
         if e[0] < -1e-6 or e[1] < -1e-6 or e[2] > self.W + 1e-6 or e[3] > self.D + 1e-6:
             return False
@@ -185,6 +194,7 @@ class Layout:
 
     def add(self, cls: str, w: float, d: float, h: float, cx: float, cz: float, yaw: int, wall=None,
             group=None, label=None, y0: float = 0.0, access: bool = True, ignore=(), run: bool = False) -> dict | None:
+        """Create a piece record (class, size, centre, yaw, wall, group) and append it to the layout."""
         p = {"id": len(self.items), "cls": cls, "label": label or cls, "cx": round(float(cx), 3),
              "cz": round(float(cz), 3), "w": round(float(w), 3), "d": round(float(d), 3), "h": round(float(h), 3),
              "y0": float(y0), "yaw": int(yaw) % 360, "wall": wall, "group": group, "access": access}
@@ -227,10 +237,12 @@ class Layout:
         return None
 
     def other_walls(self, *exclude) -> list[str]:
+        """All walls except the given ones."""
         return [w for w in ("N", "S", "E", "W") if w not in exclude]
 
     # camera --------------------------------------------------------------- #
     def occupancy(self, cell: float = 0.05) -> tuple[np.ndarray, float]:
+        """Plan occupancy grid of the furniture footprints with cell size `cell` metres."""
         nx, nz = int(np.ceil(self.W / cell)), int(np.ceil(self.D / cell))
         occ = np.zeros((nz, nx), bool)
         for p in self.items:
@@ -281,6 +293,7 @@ class Layout:
         return lab == lab[i, j] if lab[i, j] > 0 else np.zeros_like(ok, bool)
 
     def to_dict(self) -> dict:
+        """JSON-serialisable v6 layout including the panorama camera."""
         return {"version": 6, "room": self.room, "style": self.style, "seed": self.seed, "W": self.W, "D": self.D,
                 "H": self.H, "items": self.items, "openings": self.openings, "camera": self.pano_camera()}
 
@@ -289,6 +302,7 @@ class Layout:
 # Builders per room type
 # --------------------------------------------------------------------------- #
 def _bedroom(L: Layout):
+    """Bedroom rules: window(s), bed headboard on a solid wall with nightstands, wardrobe, optional extras."""
     r = L.rng
     door = L.door["wall"]
     L.add_window(str(r.choice(L.other_walls(door))))
@@ -330,6 +344,7 @@ def _bedroom(L: Layout):
 
 
 def _living(L: Layout):
+    """Living-room rules: windows, sofa facing a TV unit across a coffee table, armchairs, shelves."""
     r = L.rng
     door = L.door["wall"]
     for w in r.permutation(L.other_walls(door))[: 1 + int(r.random() < 0.6)]:
@@ -376,6 +391,7 @@ def _living(L: Layout):
 
 
 def _slot_free(L: Layout, wall: str, s: float, w: float, d: float, h: float) -> bool:
+    """True if a counter module of size w x d x h fits at position s along `wall`."""
     cx, cz, yaw = L.on_wall(wall, s, w, d)
     return L.free({"cx": cx, "cz": cz, "w": w, "d": d, "h": h, "y0": 0.0, "yaw": yaw, "wall": wall, "access": True,
                    "run": True})
@@ -418,6 +434,7 @@ def _counter_run(L: Layout, wall: str, need_fridge: bool, need_sink: bool, need_
 
 
 def _kitchen(L: Layout):
+    """Kitchen rules: counter run in 0.6 m modules with fridge, sink under the window, stove, optional L-run."""
     r = L.rng
     door = L.door["wall"]
     walls = L.other_walls(door)
@@ -466,6 +483,7 @@ def _table_chairs(L: Layout, t: dict, n_side: int, end_chairs: bool) -> None:
 
 
 def _dining(L: Layout):
+    """Dining-room rules: centred table seating the most chairs, chairs facing it, sideboard."""
     r = L.rng
     door = L.door["wall"]
     for w in r.permutation(L.other_walls(door))[: 1 + int(r.random() < 0.5)]:
@@ -502,6 +520,7 @@ def _dining(L: Layout):
 
 
 def _bathroom(L: Layout):
+    """Bathroom rules: bathtub, toilet and vanity against walls."""
     r = L.rng
     door = L.door["wall"]
     walls = L.other_walls(door)
@@ -617,5 +636,6 @@ def violations(lay: dict) -> dict:
 
 
 def save(lay: dict, path) -> None:
+    """Write a v6 layout dict as indented JSON."""
     with open(path, "w", encoding="utf-8") as f:
         json.dump(lay, f, indent=1)

@@ -78,6 +78,7 @@ def run_one(img, seg, dm, device) -> dict:
 
 
 def figure(results, prompts, methods, path, title):
+    """Figure: for every room and mesh method, the camera view and the views turned by -25 / +25 degrees."""
     rows = [(r, m) for r in range(len(results)) for m in methods]
     fig, axes = plt.subplots(len(rows), 4, figsize=(13.2, 3.25 * len(rows)), squeeze=False)
     heads = ["Generated image"] + [("Camera view" if y == 0 else f"Rotated {y:+d}°") for y in YAWS]
@@ -102,6 +103,7 @@ def figure(results, prompts, methods, path, title):
 
 
 def main():
+    """Command-line entry point. Old vs. new 3D stage on the demo prompts: Poisson mesh vs. textured grid mesh."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=None, help="smoke test on the first N prompts")
     ap.add_argument("--start", type=int, default=0, help="index of the first prompt")

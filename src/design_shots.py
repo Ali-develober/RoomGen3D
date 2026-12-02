@@ -90,6 +90,7 @@ def render_view(pano: np.ndarray, M: np.ndarray, w: int = SHOT_W, h: int = SHOT_
 
 @lru_cache(maxsize=4)
 def _pano_dirs(W: int, H: int) -> np.ndarray:
+    """Unit ray directions of every pixel of a W x H equirectangular image."""
     return eq.pixel_dirs(W, H)
 
 
@@ -226,6 +227,7 @@ def scan_yaws(box: dict, class_map: np.ndarray, inst_map: np.ndarray, families: 
 
 
 def _gap(a: float, b: float) -> float:
+    """Smallest absolute difference between two angles in degrees (0-180)."""
     d = abs(a - b) % 360
     return min(d, 360 - d)
 
@@ -291,6 +293,7 @@ def selected_weights() -> dict:
 
 
 def caption(shot: dict) -> str:
+    """Gallery caption of a design shot (letter, hero or wall view, furniture count)."""
     if shot["kind"] == "hero":
         return f"{shot['letter']}: hero view ({shot['measures']['inst']} furniture pieces in view)"
     return f"{shot['letter']}: wall view"

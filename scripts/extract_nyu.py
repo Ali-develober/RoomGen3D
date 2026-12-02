@@ -35,6 +35,7 @@ RAW = ROOT / "data" / "nyu" / "raw"
 
 
 def main():
+    """Command-line entry point. Extract the official NYU Depth V2 test (654) or train (795) images from the labeled .mat."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0, help="only extract N images (test)")
     ap.add_argument("--split", choices=["test", "train"], default="test")

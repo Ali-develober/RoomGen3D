@@ -37,6 +37,7 @@ SHOTS = ["H", "H2", "A", "B", "C", "D"]
 
 
 def serve():
+    """Serve the project root over HTTP on a free port (for the headed browser review)."""
     h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))
     h.log_message = lambda *a, **k: None
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), h)
@@ -45,10 +46,12 @@ def serve():
 
 
 def rel(p: Path) -> str:
+    """URL path of a project file."""
     return "/" + str(Path(p).resolve().relative_to(ROOT)).replace("\\", "/")
 
 
 def page(d: Path) -> Path:
+    """Review page of one v6 room (every shot, Inside, dollhouse, top-down, plan)."""
     shots = "".join(f'<section><img id="shot_{n}" src="{rel(d / "shots" / (n + ".jpg"))}" style="width:1152px"></section>'
                     for n in SHOTS if (d / "shots" / f"{n}.jpg").exists())
     lay = json.loads((d / "layout.json").read_text())
@@ -71,11 +74,13 @@ def page(d: Path) -> Path:
 
 
 def grab(loc) -> np.ndarray:
+    """Screenshot of a page element as an RGB array."""
     b = loc.screenshot()
     return cv2.cvtColor(cv2.imdecode(np.frombuffer(b, np.uint8), cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
 
 
 def sheet(res: dict, path: Path, title: str) -> None:
+    """Contact sheet of all screenshots of a room."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -96,6 +101,7 @@ def sheet(res: dict, path: Path, title: str) -> None:
 
 
 def main():
+    """Command-line entry point. Headed-browser screenshots of every view the owner checks, per room."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--round", type=int, default=1)
     ap.add_argument("--src", default="outputs/v6_demo")

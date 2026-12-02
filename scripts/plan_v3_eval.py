@@ -45,6 +45,7 @@ import make_bench as mb  # noqa: E402
 
 
 def overlaps_outside(rects: list[np.ndarray], room: np.ndarray) -> tuple[int, float]:
+    """Number of overlapping furniture pairs and share of furniture area outside the room."""
     n = 0
     for i in range(len(rects)):
         for j in range(i + 1, len(rects)):
@@ -58,6 +59,7 @@ def overlaps_outside(rects: list[np.ndarray], room: np.ndarray) -> tuple[int, fl
 
 
 def gt_openings(L: dict) -> list[dict]:
+    """Ground-truth doors and windows of a layout in the plan frame."""
     C = np.array(L["camera"])
     wall = {"N": "z1", "S": "z0", "E": "x1", "W": "x0"}
     return [{"kind": o["kind"], "wall": wall[o["wall"]],
@@ -65,6 +67,7 @@ def gt_openings(L: dict) -> list[dict]:
 
 
 def main():
+    """Command-line entry point. Floor plan drawing, v2 vs v3."""
     device = torch.device("cuda")
     id2label = erb.id2label_ade()
     panoptic = ins.load_panoptic(device)

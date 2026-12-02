@@ -22,6 +22,7 @@ PART = 16 << 20
 
 
 def remote_size(url: str) -> int:
+    """Content length of a remote file in bytes (HTTP HEAD)."""
     r = requests.head(url, allow_redirects=True, timeout=60)
     r.raise_for_status()
     return int(r.headers["Content-Length"])
@@ -43,6 +44,7 @@ def fetch_part(url: str, start: int, end: int, out: Path, retries: int = 8) -> i
 
 
 def main():
+    """Command-line entry point. Download NYU Depth V2 labeled split (nyu_depth_v2_labeled.mat, 2.97 GB) + official splits.mat."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=16)
     args = ap.parse_args()

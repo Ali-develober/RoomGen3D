@@ -46,6 +46,7 @@ DEVICE = torch.device("cuda")
 
 
 def room_list(cache: Path):
+    """Rooms of the final furniture attempt with their cached inputs."""
     out = []
     for r in mb.rooms().itertuples():
         d = mb.OUT / r.id
@@ -69,6 +70,7 @@ def enhanced_input(v: dict, enhance, prompt: str, seed: int) -> tuple[np.ndarray
 
 
 def main():
+    """Command-line entry point. One last attempt at real furniture - only the single LARGEST piece per room."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", required=True)
     a = ap.parse_args()

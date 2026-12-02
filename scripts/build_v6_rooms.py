@@ -18,6 +18,7 @@ from src import pipeline_v6 as P6  # noqa: E402
 
 
 def main():
+    """Command-line entry point. Build v6 rooms with the full pipeline (src/pipeline_v6.run) -> outputs/v6_demo/<slug>/ (resumable: a room with timing.json is skipped unless --force)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--rooms", default="")
     ap.add_argument("--out", default="outputs/v6_demo")

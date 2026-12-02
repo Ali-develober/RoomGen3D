@@ -87,6 +87,7 @@ def run_parts(stage: str, parts_dir: Path, df, transforms: dict, refine_for: lis
 
 
 def main():
+    """Command-line entry point. Noise-gated preprocessing: select on the NYU TRAIN split, then evaluate once on the TEST split."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=None, help="smoke test: N evenly spaced TRAIN images for both stages")
     ap.add_argument("--fresh", action="store_true", help="recompute parts even if they already exist")

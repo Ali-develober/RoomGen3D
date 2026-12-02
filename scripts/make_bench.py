@@ -42,6 +42,7 @@ DEV_SEEDS = {1, 2, 3, 4}
 
 
 def rooms() -> pd.DataFrame:
+    """The 40 bench rooms: 5 room types x layout seeds 1-8 (dev 1-4, held-out 5-8)."""
     rows = []
     for ti, room in enumerate(ROOM_TYPES):
         for s in LAYOUT_SEEDS:
@@ -54,10 +55,12 @@ def rooms() -> pd.DataFrame:
 
 
 def rgb(p):
+    """Read an image file as RGB."""
     return cv2.cvtColor(cv2.imread(str(p)), cv2.COLOR_BGR2RGB)
 
 
 def save_rgb(p, a):
+    """Write an RGB image."""
     cv2.imwrite(str(p), cv2.cvtColor(a, cv2.COLOR_RGB2BGR))
 
 
@@ -70,6 +73,7 @@ def load_gt(d: Path) -> dict:
 
 
 def main():
+    """Command-line entry point. Layout-conditioned panoramas with ground-truth geometry."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=None)
     args = ap.parse_args()

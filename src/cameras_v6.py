@@ -33,6 +33,7 @@ ASPECT = 4 / 3
 
 
 def _clear(lay: dict, x: float, z: float, margin: float = 0.3) -> bool:
+    """True if (x, z) is inside the room (0.25 m from the walls) and at least `margin` m from every furniture footprint."""
     if not (0.25 <= x <= lay["W"] - 0.25 and 0.25 <= z <= lay["D"] - 0.25):
         return False
     for p in lay["items"]:
@@ -45,6 +46,7 @@ def _clear(lay: dict, x: float, z: float, margin: float = 0.3) -> bool:
 
 
 def main_group(lay: dict) -> tuple[dict | None, set]:
+    """The room's main piece (bed, sofa, dining table, ...) and the ids of the pieces in its group."""
     main = next((p for p in lay["items"] if p["cls"] == LV.MAIN[lay["room"]]), None)
     if main is None:
         return None, set()
@@ -56,6 +58,7 @@ def main_group(lay: dict) -> tuple[dict | None, set]:
 
 
 def evaluate(rd: S.Renderer, lay: dict, pos, yaw: float, hfov: float, group: set, shift: float = 0.0) -> dict:
+    """Ray-cast one candidate camera and measure its framing: main-group share, near-lens share, floor share, pieces in view, depth."""
     vfov = np.rad2deg(2 * np.arctan(np.tan(np.deg2rad(hfov) / 2) / ASPECT))
     r = rd.perspective(pos, yaw, 0.0, hfov, VW, VH, shift)
     inst, z = r["inst"], r["z"]
@@ -75,6 +78,7 @@ def evaluate(rd: S.Renderer, lay: dict, pos, yaw: float, hfov: float, group: set
 
 
 def valid(m: dict, hero: bool) -> bool:
+    """Framing test of a shot: < 15 % of the frame nearer than 0.8 m, < 35 % floor and, for a hero, main group 15-50 % of the frame."""
     ok = m["near_share"] < 0.15 and m["floor_share"] < 0.35
     if hero:
         ok = ok and 0.15 <= m["main_share"] <= 0.50
@@ -82,15 +86,18 @@ def valid(m: dict, hero: bool) -> bool:
 
 
 def hero_score(m: dict) -> float:
+    """Score of a hero candidate: main group near 30 % of the frame, many pieces, depth in view, little floor."""
     return -abs(m["main_share"] - 0.30) * 4 + 0.15 * min(m["pieces"], 8) + 0.15 * min(m["median_depth"], 4) \
         - 2 * max(0, m["floor_share"] - 0.3)
 
 
 def _aim(pos, target) -> float:
+    """Yaw (degrees) that points a camera at `pos` towards the plan point `target` (x, z)."""
     return float(np.rad2deg(np.arctan2(target[0] - pos[0], target[1] - pos[2])))
 
 
 def hero_candidates(lay: dict) -> list:
+    """Hero camera positions: the four room corners (0.45 m from both walls) and a spot 0.6 m inside the door."""
     W, D = lay["W"], lay["D"]
     pts = [(0.45, 0.45), (W - 0.45, 0.45), (0.45, D - 0.45), (W - 0.45, D - 0.45)]
     door = next(o for o in lay["openings"] if o["kind"] == "door")

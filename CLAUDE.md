@@ -16,7 +16,7 @@
 - Never load SD and Depth Anything and the segmenter at the same time unless verified to fit.
 
 ## Code rules
-- Core logic lives in `src/*.py` as small, documented functions. The notebook `notebooks/RoomGen3D.ipynb` only imports from `src/` and shows results step by step (course submission: clean, commented, logical order).
+- Core logic lives in `src/*.py` as small, documented functions. The notebook `RoomGen3D_Final.ipynb` (repository root) only imports from `src/` and shows results step by step (course submission: clean, commented, logical order).
 - Every image-processing step must be visible and explainable: save before/after figures to `results/figures/`.
 - Every metric goes into `results/tables/` as CSV.
 - Fixed random seeds for reproducibility.

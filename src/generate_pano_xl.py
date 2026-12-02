@@ -38,6 +38,7 @@ XL_NEGATIVE = gp.ONE_ROOM_NEGATIVE + ", lowres, painting, illustration, cartoon,
 
 
 def xl_prompt(room: str, variant: str, template: str = XL_TEMPLATE) -> str:
+    """SDXL panorama prompt for a room with the trigger words of the chosen 360 model."""
     return template.format(trigger=TRIGGER[variant], room=room)
 
 

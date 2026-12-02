@@ -57,6 +57,7 @@ METRICS = ["matched_walls", "wall_len_abs_err_m", "wall_len_rel_err", "wall_len_
 
 
 def seg_stage(df, out: Path, device) -> dict:
+    """Cached SegFormer class maps of the NYU test images (resumable)."""
     out.mkdir(parents=True, exist_ok=True)
     todo = [r for _, r in df.iterrows() if not (out / f"{r['name']}.png").exists()]
     model, proc = an.load_segmenter(device)
@@ -70,6 +71,7 @@ def seg_stage(df, out: Path, device) -> dict:
 
 
 def depth_stage(df, out: Path, device) -> None:
+    """Cached metric depth predictions of the NYU test images (resumable)."""
     out.mkdir(parents=True, exist_ok=True)
     todo = [r for _, r in df.iterrows() if not (out / f"{r['name']}.npy").exists()]
     if not todo:
@@ -84,6 +86,7 @@ def depth_stage(df, out: Path, device) -> None:
 
 
 def plan_stage(df, seg_dir: Path, pred_dir: Path, id2label: dict, keep: set) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """Plans from GT, predicted and median-scaled depth per image, and their comparison rows."""
     rows, stats, kept = [], [], {}
     for _, r in tqdm(df.iterrows(), total=len(df), desc="plans", unit="img"):
         name = r["name"]
@@ -108,6 +111,7 @@ def plan_stage(df, seg_dir: Path, pred_dir: Path, id2label: dict, keep: set) -> 
 
 
 def summarize(per: pd.DataFrame) -> pd.DataFrame:
+    """Mean / median plan-comparison metrics per depth condition."""
     out = []
     for c, g in per.groupby("condition", sort=False):
         w = g[g["matched_walls"] > 0]
@@ -132,6 +136,7 @@ def summarize(per: pd.DataFrame) -> pd.DataFrame:
 
 
 def fig_examples(df, kept: dict, path: Path) -> None:
+    """Example figure: image | plan from GT depth | from predicted depth | median-scaled."""
     names = list(kept)
     fig, axes = plt.subplots(len(names), 4, figsize=(16, 4.1 * len(names)), dpi=110)
     axes = np.atleast_2d(axes)
@@ -149,6 +154,7 @@ def fig_examples(df, kept: dict, path: Path) -> None:
 
 
 def main():
+    """Command-line entry point. Validate the floor plan (src/floorplan.py) on the 654 NYU Depth V2 test images."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=None, help="smoke test on N evenly spaced images")
     args = ap.parse_args()

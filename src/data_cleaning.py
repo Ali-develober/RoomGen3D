@@ -200,6 +200,7 @@ def duplicate_groups(n: int, pairs) -> list[list[int]]:
     parent = list(range(n))
 
     def find(x):
+        """Union-find root of x with path halving."""
         while parent[x] != x:
             parent[x] = parent[parent[x]]
             x = parent[x]

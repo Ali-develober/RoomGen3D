@@ -50,6 +50,7 @@ def build(dist: np.ndarray, texture: np.ndarray, ana: dict, id2label: dict, furn
           shot_weights: dict | None = None, hires: np.ndarray | None = None, mesh_opts: dict | None = None,
           triposr=None, device=None, max_objects: int = 0, cache_dir=None, open_sides: bool = True,
           prompt: str | None = None, shot_net=None) -> dict:
+    """v4 room: v3 build (box, solids, plan) plus the hires 4096 texture, design shots and sharp v4 meshes."""
     res = p3v.build(dist, texture, ana, id2label, furniture_params, open_sides=open_sides)
     res["hires"] = hires
     if hires is not None:
@@ -71,6 +72,7 @@ def build(dist: np.ndarray, texture: np.ndarray, ana: dict, id2label: dict, furn
 
 
 def selected_objects_params() -> dict:
+    """Rule-selected TripoSR object settings from results/tables/objects_selection.json (empty if missing)."""
     p = Path(__file__).resolve().parents[1] / "results/tables/objects_selection.json"
     try:
         return json.loads(p.read_text())
@@ -100,6 +102,7 @@ def add_objects(res: dict, dist, hires, ana, id2label, model, device, max_object
 
 
 def _inst_map(ana, id2label):
+    """Instance map including the leftover furniture components."""
     from . import furniture as fu
     return fu.add_leftovers(ana["inst_map"], ana["instances"], ana["class_map"], id2label)[0]
 
@@ -118,10 +121,12 @@ def relief_mask(res: dict, dist, ana, id2label, min_px: int = 150) -> np.ndarray
 
 
 def relief_count(res, ana, id2label, relief) -> int:
+    """Number of uncertain instances shown as relief surfaces."""
     return int(len(np.unique(_inst_map(ana, id2label)[relief]))) if relief.any() else 0
 
 
 def save(res: dict, out_dir, title: str | None = None, pano: np.ndarray | None = None) -> dict:
+    """Write the v4 outputs (meshes, plan, shots, viewer pages) to out_dir and return their paths."""
     out = Path(out_dir)
     shots = res["shots"]["shots"]
     o = res.get("mesh_opts")

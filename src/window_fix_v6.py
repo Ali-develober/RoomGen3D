@@ -31,6 +31,7 @@ W, H = 768, 576
 
 
 def window_views(lay: dict) -> list[dict]:
+    """Perspective views from the panorama centre aimed at each window of the layout."""
     c = np.asarray(lay["camera"], float)
     out = []
     for o in lay["openings"]:
@@ -49,6 +50,7 @@ def window_views(lay: dict) -> list[dict]:
 
 
 def _inpaint_pipe(pipe):
+    """SD 1.5 + depth ControlNet inpainting pipeline built from the shot pipeline's components (no extra load)."""
     from diffusers import StableDiffusionControlNetInpaintPipeline
     p = StableDiffusionControlNetInpaintPipeline(**pipe.components)
     p.set_progress_bar_config(disable=True)
@@ -104,6 +106,7 @@ def fix_windows(pano: np.ndarray, rd: S.Renderer, lay: dict, pipe, style_words: 
 @torch.inference_mode()
 def remove_extra_windows(pano: np.ndarray, seg: np.ndarray, rd: S.Renderer, lay: dict, pipe=None, style_words: str = "",
                          seed: int = 0, min_share: float = 0.002, device="cuda") -> tuple[np.ndarray, list]:
+    """Fill window / sky regions that touch no window of the layout (LaMa, 35 px mask incl. the frame)."""
     h, w = pano.shape[:2]
     sw, sh = 1024, 512
     sg = cv2.resize(seg.astype(np.uint8), (sw, sh), interpolation=cv2.INTER_NEAREST)

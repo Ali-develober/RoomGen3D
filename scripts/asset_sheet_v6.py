@@ -40,6 +40,7 @@ def view(mesh, side: str) -> np.ndarray:
 
 
 def main():
+    """Command-line entry point. Contact sheet of every catalogue model seen from 4 sides, used to set each model's front angle."""
     rows = []
     for cls, opts in A.CATALOG.items():
         for src, mid, front, _ in opts:

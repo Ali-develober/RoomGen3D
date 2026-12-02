@@ -44,6 +44,7 @@ from src import room_mesh as rm  # noqa: E402
 
 
 def rgb(p):
+    """Read an image file as RGB."""
     return cv2.cvtColor(cv2.imread(str(p)), cv2.COLOR_BGR2RGB)
 
 
@@ -89,6 +90,7 @@ def dollhouse_topview(dh: dict, size: int = 640) -> np.ndarray:
 
 
 def main():
+    """Command-line entry point. Floor plan of the full room (360 degree point cloud) for the six demo rooms."""
     from transformers import AutoConfig
     id2label = AutoConfig.from_pretrained(an.SEG_MODEL).id2label
     rows, overview = [], []

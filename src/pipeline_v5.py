@@ -44,6 +44,7 @@ MESH_MAX_TRANSLATION = 0.25   # m; overwritten by results/tables/v5_viewer_selec
 
 
 def decision(name: str, default=None):
+    """Read a decision JSON from results/tables (default if it does not exist)."""
     p = TAB / name
     try:
         return json.loads(p.read_text())
@@ -93,6 +94,7 @@ def score_candidate(pano: np.ndarray, dap, seg, id2label: dict, device) -> dict:
 
 
 def selection_weights() -> dict:
+    """Candidate-selection weights chosen in V5 milestone 2."""
     return (decision("v5_camera_selection.json") or {}).get("weights", {"w_area": 0.5, "w_near": 0.5})
 
 
@@ -116,6 +118,7 @@ def rerender(res: dict, dist, pipe, esrgan, prompt: str, strength: float, seed: 
 
 
 def hero_yaw(res: dict) -> float:
+    """Yaw of the hero design shot."""
     return float(res["shots"]["shots"][0]["yaw"])
 
 

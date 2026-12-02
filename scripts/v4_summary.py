@@ -44,6 +44,7 @@ DEVICE = torch.device("cuda")
 
 
 def figures():
+    """Summary figure per demo room (hero, walls, plan, dollhouses, inside renders)."""
     id2label = erb.id2label_ade()
     model = o3.load_triposr(DEVICE)
     from src import generate_pano as gp
@@ -105,6 +106,7 @@ def figures():
 
 
 def table() -> pd.DataFrame:
+    """v3 vs v4 summary table built from the milestone tables."""
     rows = []
     add = lambda m, metric, data, v3, v4, better: rows.append(  # noqa: E731
         {"milestone": m, "metric": metric, "data": data, "v3": v3, "v4": v4, "v4_better": better})
@@ -163,6 +165,7 @@ def table() -> pd.DataFrame:
 
 
 def main():
+    """Command-line entry point. One summary figure per demo room and one before / after table."""
     figures()
     t = table()
     print(t.round(3).to_string())

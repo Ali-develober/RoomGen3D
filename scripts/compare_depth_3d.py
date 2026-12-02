@@ -56,6 +56,7 @@ def demo_images(device) -> list[np.ndarray]:
 
 
 def main():
+    """Command-line entry point. Relative vs. metric Depth Anything for the 3D stage, on the 6 demo prompts (generated rooms)."""
     set_seed(42)
     device = torch.device("cuda")
     images = [pl.preprocess(im)[0] for im in demo_images(device)]

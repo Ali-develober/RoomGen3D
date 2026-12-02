@@ -93,6 +93,7 @@ def detection(gt_inst, gt_fam, pred_inst, pred_fam, min_px):
 
 
 def semantics(pred_cls, gt_cls, fam):
+    """Per-class IoU of predicted vs ground-truth class maps (wall, floor, ceiling, furniture)."""
     out = {}
     furn = np.array(sorted(fam))
     for k, ids in {**GROUPS, "furniture": furn}.items():
@@ -104,11 +105,13 @@ def semantics(pred_cls, gt_cls, fam):
 
 
 def prf(tp, n_gt, n_pred):
+    """Precision, recall and F1 from true positives and counts."""
     p, r = tp / max(n_pred, 1), tp / max(n_gt, 1)
     return p, r, 2 * p * r / max(p + r, 1e-9)
 
 
 def colorize(inst, pano):
+    """Random colour per instance id over the panorama (figure)."""
     rng = np.random.default_rng(3)
     cols = rng.integers(40, 255, (256, 3))
     out = (pano.astype(np.float32) * 0.35).astype(np.uint8)
@@ -121,6 +124,7 @@ def colorize(inst, pano):
 
 
 def main():
+    """Command-line entry point. Instance segmentation on panoramas, v2 vs v3, on the layout-first test bench."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=None)
     args = ap.parse_args()
@@ -145,9 +149,11 @@ def main():
     gts = {r.id: mb.load_gt(mb.OUT / r.id) for r in df.itertuples()}
 
     def gt_fams(g):
+        """Furniture family of every ground-truth box of a room."""
         return {i: fam.get(b["ade"], "other") for i, b in enumerate(g["layout"]["boxes"])}
 
     def score(pred, g):
+        """Detection rows and counts of one method's instances against the ground truth."""
         pf = [p["family"] for p in pred["instances"]]
         rows, cnt = detection(g["inst"], gt_fams(g), pred["inst_map"], pf, min_px)
         return rows, cnt, semantics(pred["class_map"], g["labels"], fam)

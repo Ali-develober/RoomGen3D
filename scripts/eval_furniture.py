@@ -48,6 +48,7 @@ GRID = {"erode": [1, 3], "trim": [2.0, 5.0], "snap_deg": [0.0, 20.0], "wall_snap
 
 
 def gt_rects(g: dict) -> tuple[list[np.ndarray], list[dict]]:
+    """Ground-truth furniture footprints of a bench room in the camera-centred plan frame."""
     L = g["layout"]
     C = np.array(L["camera"])
     vis = np.bincount(g["inst"][g["inst"] >= 0].ravel(), minlength=len(L["boxes"]))
@@ -62,6 +63,7 @@ def gt_rects(g: dict) -> tuple[list[np.ndarray], list[dict]]:
 
 
 def iou(a: np.ndarray, b: np.ndarray) -> float:
+    """IoU of two convex footprint polygons."""
     pa, pb = a.astype(np.float32), b.astype(np.float32)
     inter, _ = cv2.intersectConvexConvex(pa, pb)
     if inter <= 0:
@@ -71,6 +73,7 @@ def iou(a: np.ndarray, b: np.ndarray) -> float:
 
 
 def rect_stats(c: np.ndarray):
+    """Centre, long / short side and orientation of a footprint rectangle."""
     e = np.linalg.norm(c[[1, 3]] - c[0], axis=1)
     d = c[1] - c[0] if e[0] >= e[1] else c[3] - c[0]
     ang = np.degrees(np.arctan2(d[1], d[0])) % 90
@@ -78,6 +81,7 @@ def rect_stats(c: np.ndarray):
 
 
 def match(gt: list, pred: list, heights_gt=None, heights_pred=None, scale: float = 1.0) -> tuple[dict, list]:
+    """Greedy IoU matching of predicted and GT footprints; detection counts and per-pair errors."""
     out = {"n_gt": len(gt), "n_pred": len(pred), "tp25": 0}
     rows = []
     if not gt or not pred:
@@ -103,6 +107,7 @@ def match(gt: list, pred: list, heights_gt=None, heights_pred=None, scale: float
 
 
 def plan_axes(ax, gt, v2, v3, box_c, title):
+    """Draw GT, v2 and v3 footprints of one room on a plan axis."""
     for rect, col, lw, ls in [(r, "#222222", 2.0, "-") for r in gt] + [(r, "#d9534f", 1.4, "--") for r in v2] + \
                              [(r, "#2a78d6", 1.6, "-") for r in v3]:
         ax.add_patch(MplPolygon(rect[:, [0, 1]], closed=True, fill=False, ec=col, lw=lw, ls=ls))
@@ -116,6 +121,7 @@ def plan_axes(ax, gt, v2, v3, box_c, title):
 
 
 def main():
+    """Command-line entry point. Solid furniture, v2 vs v3 against the layout boxes of the test bench."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=None)
     args = ap.parse_args()
@@ -240,6 +246,7 @@ def main():
 
 
 def dollhouse_view(mesh: dict, size: int = 320) -> np.ndarray:
+    """Orthographic top view of a room mesh for the figure."""
     v = mesh["vertices"]
     lo, hi = v.min(0), v.max(0)                                 # the shell spans the room
     c = (lo + hi) / 2

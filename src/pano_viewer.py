@@ -122,6 +122,7 @@ def view_matrix(box: dict | None) -> np.ndarray:
 
 
 def jpeg_b64(pano: np.ndarray, quality: int = 92, max_w: int = 4096) -> str:
+    """JPEG-encode a panorama (<= max_w wide) as base64 for embedding in the viewer page."""
     if pano.shape[1] > max_w:
         pano = cv2.resize(pano, (max_w, max_w // 2), interpolation=cv2.INTER_AREA)
     ok, buf = cv2.imencode(".jpg", cv2.cvtColor(pano, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, quality])
@@ -142,6 +143,7 @@ def viewer_html(pano: np.ndarray | None = None, box: dict | None = None, yaw_deg
 
 def save_viewer(path, pano: np.ndarray, box: dict | None, yaw_deg: float, hfov_deg: float = HFOV0,
                 title: str = "360° room") -> str:
+    """Write the self-contained offline WebGL panorama viewer HTML for `pano` and return its path."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     Path(path).write_text(viewer_html(pano, box, yaw_deg, hfov_deg, title), encoding="utf-8")
     return str(path)

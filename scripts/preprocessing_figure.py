@@ -27,6 +27,7 @@ MMIS = ROOT / "data" / "mmis"
 
 
 def main():
+    """Command-line entry point. Before/after figure + sharpness table for the LoRA training preprocessing."""
     train = pd.read_csv(MMIS / "train.csv")
 
     # sharpness table on 200 images (all measured at 512 so values are comparable)

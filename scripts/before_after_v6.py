@@ -26,6 +26,7 @@ from src import pipeline as pl  # noqa: E402
 
 
 def v5_page(d: Path) -> Path:
+    """Review page of a v5 demo room (shots, Inside, dollhouse) for the before / after screenshots."""
     meta = json.loads((d / "summary_v5.json").read_text()) if (d / "summary_v5.json").exists() else {}
     cam_h = float(meta.get("camera_height_m", meta.get("box", {}).get("camera_height", 1.1)) or 1.1)
     y = -cam_h + 0.9
@@ -41,6 +42,7 @@ def v5_page(d: Path) -> Path:
 
 
 def main():
+    """Command-line entry point. One before / after figure per demo room, v5 (outputs/v5_demo) vs v6 (outputs/v6_demo): hero design shot, Inside view (as it opens), dollhouse, floor ..."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--round", type=int, default=4)
     a = ap.parse_args()

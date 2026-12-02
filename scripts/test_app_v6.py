@@ -28,20 +28,25 @@ sys.path.insert(0, str(ROOT / "app"))
 
 
 class Tee(io.TextIOBase):
+    """Text stream that writes to several streams at once."""
     def __init__(self, *s):
+        """Streams to write to."""
         self.s = s
 
     def write(self, x):
+        """Write x to every stream."""
         for t in self.s:
             t.write(x)
         return len(x)
 
     def flush(self):
+        """Flush every stream."""
         for t in self.s:
             t.flush()
 
 
 def check(out, mode):
+    """Assert that a request returned a gallery, a plan and a viewer."""
     gallery, plan, viewer = out[0], out[1], out[2]
     assert isinstance(gallery, list) and len(gallery) >= 1, "empty gallery"
     assert plan is not None, "no floor plan"
@@ -57,6 +62,7 @@ def check(out, mode):
 
 
 def one(mode, prompt, seed):
+    """Run one app request in this process and record time, VRAM, RAM and log checks."""
     import torch
     buf = io.StringIO()
     err = io.StringIO()
@@ -94,6 +100,7 @@ def one(mode, prompt, seed):
 
 
 def main():
+    """Command-line entry point. App test, one mode per fresh process through app.run; time, peak VRAM / RAM and log checks per request."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", default="v6")
     ap.add_argument("--all", action="store_true")

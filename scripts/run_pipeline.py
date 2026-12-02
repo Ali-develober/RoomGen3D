@@ -56,6 +56,7 @@ def gpu_stage(name: str, loader, load_s: dict, vram: dict):
 
 
 def fig_results(results: list, prompts: list, path: Path) -> None:
+    """Figure: image, edges, segmentation, depth, point cloud and mesh for every prompt."""
     n = len(results)
     titles = ["Generated image", "Canny edges", "Segmentation", "Depth (light = near)",
               "Point cloud (side, orthographic)", "Textured mesh (camera turned 25°)"]
@@ -125,6 +126,7 @@ def fig_refinement(results: list, prompts: list, path: Path, rows=(0, 1, 3)) -> 
 
 
 def main():
+    """Command-line entry point. End-to-end run on the 6 demo prompts: prompt -> 2D image -> gated preprocessing -> Canny + segmentation -> metric depth -> refinement -> point cloud ..."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=None, help="only the first N prompts (test; nothing written to results/)")
     args = ap.parse_args()

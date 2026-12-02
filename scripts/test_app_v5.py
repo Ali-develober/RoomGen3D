@@ -21,6 +21,7 @@ from src import memory as mem  # noqa: E402
 
 
 def check(out, mode):
+    """Assert that a 360 request returned a gallery, a plan and a viewer."""
     gallery, plan, viewer = out[0], out[1], out[2]
     assert isinstance(gallery, list) and len(gallery) >= 1, "empty gallery"
     assert plan is not None, "no floor plan"
@@ -34,6 +35,7 @@ def check(out, mode):
 
 
 def main():
+    """Command-line entry point. Headless app test: Quick, 360 v5 and 360 v4 through app.run; time, peak VRAM and RAM per request."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--modes", nargs="+", default=["quick", "v5", "v4"])
     ap.add_argument("--prompt", default="a mid-century modern style dining room")

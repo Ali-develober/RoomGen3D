@@ -41,6 +41,7 @@ POLYHAVEN = [
 
 
 def _get(url: str, headers=None) -> bytes:
+    """HTTP GET with a browser user agent and up to 4 retries."""
     req = urllib.request.Request(url, headers={**UA, **(headers or {})})
     for k in range(4):
         try:
@@ -54,6 +55,7 @@ def _get(url: str, headers=None) -> bytes:
 
 
 def kenney() -> None:
+    """Download and unpack the Kenney Furniture Kit (CC0) unless it is already there."""
     out = RAW / "kenney"
     if (out / "kit" / "Models" / "GLTF format").exists():
         print("kenney: present")
@@ -73,6 +75,7 @@ def kenney() -> None:
 
 
 def polyhaven(res: str = "1k") -> None:
+    """Download the selected Poly Haven models (glTF, `res` textures, CC0) through the public API."""
     out = RAW / "polyhaven"
     total = 0
     for aid in POLYHAVEN:

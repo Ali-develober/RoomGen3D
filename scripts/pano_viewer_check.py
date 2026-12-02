@@ -51,6 +51,7 @@ def shoot(page, url: str, views: list[dict]) -> list[np.ndarray]:
 
 
 def ncc(a: np.ndarray, b: np.ndarray) -> float:
+    """Normalised cross-correlation of two images at 300 x 225 grey."""
     g = [cv2.resize(cv2.cvtColor(x, cv2.COLOR_RGB2GRAY), (300, 225), interpolation=cv2.INTER_AREA).astype(float)
          for x in (a, b)]
     g = [(x - x.mean()) / (x.std() + 1e-9) for x in g]
@@ -58,6 +59,7 @@ def ncc(a: np.ndarray, b: np.ndarray) -> float:
 
 
 def main():
+    """Command-line entry point. The interactive 360 degree panorama viewer, opened in a real browser (headed Chromium via Playwright, <model-viewer> 3.5 as in the app)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--headless", action="store_true")
     args = ap.parse_args()

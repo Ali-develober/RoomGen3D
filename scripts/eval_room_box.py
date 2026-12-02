@@ -53,6 +53,7 @@ SIZE = 128
 
 
 def id2label_ade():
+    """ADE20K id -> label map of the Mask2Former checkpoint."""
     from transformers import AutoConfig
     return {int(k): v for k, v in AutoConfig.from_pretrained(str(ROOT / "checkpoints/mask2former_ade_panoptic")).id2label.items()}
 
@@ -107,6 +108,7 @@ def wall_metrics(mesh: dict, R: np.ndarray, gt_dist: np.ndarray, gt_lab: np.ndar
 
 
 def outside_share(mesh: dict, R: np.ndarray, G: dict, margin: float = 0.10, scale: float = 1.0) -> float:
+    """Share of mesh surface lying more than `margin` outside the true room."""
     v = scale * mesh["vertices"].astype(np.float64) @ R             # mesh frame -> camera frame
     f = mesh["faces"]
     a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
@@ -119,6 +121,7 @@ def outside_share(mesh: dict, R: np.ndarray, G: dict, margin: float = 0.10, scal
 
 
 def flat_share(img: np.ndarray, hit: np.ndarray) -> float:
+    """Share of rendered pixels with almost no local texture (flat fills)."""
     g = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY).astype(np.float32)
     mu = cv2.blur(g, (7, 7))
     sd = np.sqrt(np.maximum(cv2.blur(g * g, (7, 7)) - mu * mu, 0))
@@ -159,6 +162,7 @@ def views(mesh: dict, dollhouse: dict, texture: np.ndarray, R: np.ndarray, size:
 
 
 def v3_dollhouse(mesh: dict) -> dict:
+    """v3 shell without its ceiling faces."""
     keep = mesh["face_kind"] != "ceiling"
     out = dict(mesh)
     out["faces"] = mesh["faces"][keep]
@@ -197,6 +201,7 @@ def inpaint_trials(box: dict, texture: np.ndarray, dist: np.ndarray, rng) -> lis
 
 
 def main():
+    """Command-line entry point. Room box regularization, v2 vs v3 on the layout-first test bench."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=None)
     args = ap.parse_args()

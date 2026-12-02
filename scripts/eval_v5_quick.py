@@ -40,6 +40,7 @@ STRENGTHS = [0.35, 0.4, 0.45]
 
 
 def items():
+    """Rooms and prompts of the Quick hires experiment."""
     df = vc.rooms()
     out = []
     for r in df.itertuples():
@@ -49,6 +50,7 @@ def items():
 
 
 def stage_gen(df):
+    """Generate base and hires images of every configuration (resumable)."""
     todo = [r for r in df.itertuples() if not (OUT / "done" / f"{r.id}.txt").exists()]
     if not todo:
         return
@@ -89,21 +91,25 @@ def stage_gen(df):
 
 
 def path_of(c, rid):
+    """Image file of a configuration and room."""
     ext = "jpg" if c.endswith("_esr") else "png"
     return OUT / c / f"{rid}.{ext}"
 
 
 def configs():
+    """Configuration names: base 512 px, hires per strength, hires + ESRGAN per strength."""
     return ["base512"] + [f"hires_s{s}" for s in STRENGTHS] + [f"hires_s{s}_esr" for s in STRENGTHS]
 
 
 def at1024(im):
+    """Resize an image to 1024 px wide for comparable metrics."""
     if im.shape[1] == 1024:
         return im
     return cv2.resize(im, (1024, 1024), interpolation=cv2.INTER_CUBIC if im.shape[1] < 1024 else cv2.INTER_AREA)
 
 
 def stage_metrics(df):
+    """BRISQUE, sharpness and CLIP per image."""
     rows = []
     disp = OUT / "display"
     for c in configs():
@@ -130,6 +136,7 @@ def stage_metrics(df):
 
 
 def report():
+    """KID per configuration, summary table and decision JSON."""
     met = pd.read_csv(vc.TAB / "v5_quick_per_image.csv")
     hold = ev.load_holdout(ROOT / "data/mmis/fid_holdout.csv", ROOT / "data/mmis")
     kid = []
@@ -165,6 +172,7 @@ def report():
 
 
 def main():
+    """Command-line entry point. Quick-mode hires pass vs the current 512 output."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", default="all")
     a = ap.parse_args()

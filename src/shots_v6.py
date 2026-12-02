@@ -53,6 +53,7 @@ def reproject(rd: S.Renderer, pano: np.ndarray, c0, cam: dict, w: int = W, h: in
 
 
 def fill_holes(img: np.ndarray, vis: np.ndarray, device="cuda") -> np.ndarray:
+    """Inpaint the pixels the reprojection could not see (LaMa); unchanged if there are none."""
     from . import dollhouse_v5 as dh
     hole = (~vis).astype(np.uint8)
     if hole.sum() == 0:
@@ -74,6 +75,7 @@ def shot_prompt(lay: dict, cam_name: str) -> str:
 @torch.inference_mode()
 def rerender(pipe, init: np.ndarray, z: np.ndarray, prompt: str, strength: float, seed: int,
              cn_scale: float = SR.CN_SCALE) -> np.ndarray:
+    """SD 1.5 + depth ControlNet img2img of a reprojected shot on the exact proxy depth (token limits asserted)."""
     from . import pano_v6 as PV
     PV.assert_tokens(prompt + SR.SUFFIX)
     PV.assert_tokens(SR.NEGATIVE)

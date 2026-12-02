@@ -50,6 +50,7 @@ DIRS = [0, 90, 180, 270]
 
 
 def rgb(p):
+    """Read an image file as RGB."""
     return cv2.cvtColor(cv2.imread(str(p)), cv2.COLOR_BGR2RGB)
 
 
@@ -73,10 +74,12 @@ def single_view_mesh(d: Path, seg, device) -> dict:
 
 
 def aabb(v: np.ndarray):
+    """Robust bounding box (1st / 99th percentile) of the vertices."""
     return np.percentile(v, 1, axis=0), np.percentile(v, 99, axis=0)
 
 
 def hits_box(o, dirs, lo, hi):
+    """True for rays that pass through the axis-aligned box [lo, hi] (slab test)."""
     inv = 1.0 / np.where(np.abs(dirs) < 1e-9, 1e-9, dirs)
     t1, t2 = (lo - o) * inv, (hi - o) * inv
     tmin, tmax = np.minimum(t1, t2).max(1), np.maximum(t1, t2).min(1)
@@ -84,6 +87,7 @@ def hits_box(o, dirs, lo, hi):
 
 
 def inside_metrics(mesh, room, mode):
+    """Empty share of inside views from the centre and off-centre positions."""
     rc = rm.Raycaster(mesh)
     rows = []
     for r in OFFSETS:
@@ -97,6 +101,7 @@ def inside_metrics(mesh, room, mode):
 
 
 def dollhouse_metrics(mesh, room, mode):
+    """Empty share of dollhouse views from outside and above."""
     dh = rm.dollhouse(mesh)
     rc = rm.Raycaster(dh)
     lo, hi = aabb(dh["vertices"])
@@ -117,11 +122,13 @@ def dollhouse_metrics(mesh, room, mode):
 
 
 def render(mesh, origin, yaw, size=256, pitch=0.0):
+    """Ray-cast colour render of a mesh from `origin` (90 deg FOV)."""
     _, _, col = rm.Raycaster(mesh).cast(np.asarray(origin, float), rm.view_dirs(yaw, pitch, 90, size), color=True)
     return col.reshape(size, size, 3)
 
 
 def main():
+    """Command-line entry point. Full-room (360 degree) mesh vs. single-view mesh on the six demo prompts."""
     device = torch.device("cuda")
     seg = an.load_segmenter(device)
     from transformers import AutoConfig

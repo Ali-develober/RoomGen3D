@@ -40,17 +40,20 @@ STRUCT_COLORS = {WALL: (232, 228, 220), FLOOR: (176, 140, 104), CEIL: (245, 245,
 
 
 def _tm():
+    """Lazy import of trimesh."""
     import trimesh
     return trimesh
 
 
 def _mesh(v, f, color):
+    """Trimesh from vertices and faces with one flat face colour."""
     m = _tm().Trimesh(np.asarray(v, float), np.asarray(f, np.int64), process=False)
     m.visual.face_colors = np.tile(np.array([*color, 255], np.uint8), (len(f), 1))
     return m
 
 
 def _box(x0, y0, z0, x1, y1, z1, color=(200, 200, 200)):
+    """Axis-aligned box mesh between two corners with a flat colour."""
     b = _tm().creation.box(extents=[x1 - x0, y1 - y0, z1 - z0])
     b.apply_translation([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2])
     b.visual.face_colors = np.tile(np.array([*color, 255], np.uint8), (len(b.faces), 1))
@@ -58,6 +61,7 @@ def _box(x0, y0, z0, x1, y1, z1, color=(200, 200, 200)):
 
 
 def _quad(p0, p1, p2, p3, color):
+    """Two-triangle quad from four corners."""
     return _mesh([p0, p1, p2, p3], [[0, 1, 2], [0, 2, 3]], color)
 
 
@@ -168,6 +172,7 @@ def shell_parts(lay: dict, curtains: bool = True) -> list:
         parts.append((_wall_with_holes(lay, wall, holes), WALL))
 
         def P(s, y, t):                                      # wall coords -> world (t > 0 = into the room)
+            """Wall coordinates (s along the wall, height y, t into the room) -> world point."""
             return o + a * s + np.array([0, y, 0]) + n * t
         # baseboards (not across doors)
         cuts = sorted((x["c"] - x["w"] / 2, x["c"] + x["w"] / 2) for x in ops if x["kind"] == "door")
@@ -275,16 +280,19 @@ class Renderer:
     """Ray-cast renders of a scene (equirectangular and perspective)."""
 
     def __init__(self, scene: dict):
+        """Ray-casting renderer of a built v6 scene."""
         self.scene = scene
         self.tracer = R.Tracer(scene["parts"])
 
     def equirect(self, center, w: int = 2048, h: int = 1024, yaw: float = 0.0) -> dict:
+        """Equirectangular render from `center`: distance, normals, instance ids, colours."""
         d = R.equirect_rays(w, h, yaw)
         res = self.tracer.cast(np.asarray(center, float), d)
         res["dirs"] = d
         return res
 
     def perspective(self, center, yaw: float, pitch: float, hfov: float, w: int, h: int, shift: float = 0.0) -> dict:
+        """Level perspective render (yaw, pitch, horizontal FOV, vertical lens shift) from `center`."""
         d = R.persp_rays(yaw, pitch, hfov, w, h, shift)
         res = self.tracer.cast(np.asarray(center, float), d)
         res["dirs"] = d

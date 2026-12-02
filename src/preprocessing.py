@@ -197,6 +197,7 @@ def ssim(a: np.ndarray, b: np.ndarray) -> float:
     c1, c2 = (0.01 * 255) ** 2, (0.03 * 255) ** 2
 
     def blur(z):
+        """11x11 Gaussian window (sigma 1.5) used by SSIM."""
         return cv2.GaussianBlur(z, (11, 11), 1.5)
 
     mx, my = blur(x), blur(y)

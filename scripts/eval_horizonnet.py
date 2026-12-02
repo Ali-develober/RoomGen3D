@@ -37,10 +37,13 @@ def _sklearn_shim():
     import types
 
     class PCA:
+        """Minimal numpy PCA, so HorizonNet imports without installing scikit-learn."""
         def __init__(self, n_components=1):
+            """Number of components to keep."""
             self.n = n_components
 
         def fit(self, X):
+            """Principal axes of X by SVD."""
             X = np.asarray(X, float)
             self.components_ = np.linalg.svd(X - X.mean(0), full_matrices=False)[2][:self.n]
             return self
@@ -54,6 +57,7 @@ def _sklearn_shim():
 
 
 def load_horizonnet(device):
+    """Load the pretrained HorizonNet (Matterport3D weights) from checkpoints/horizonnet."""
     _sklearn_shim()
     sys.path.insert(0, str(HN))
     from model import HorizonNet
@@ -80,6 +84,7 @@ def floor_corners(net, pano: np.ndarray, device, cam_h: float) -> np.ndarray:
 
 
 def main():
+    """Command-line entry point. Our box fit vs. a pretrained panorama layout estimator (HorizonNet)."""
     device = torch.device("cuda")
     id2label = erb.id2label_ade()
     net = load_horizonnet(device)

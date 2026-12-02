@@ -140,22 +140,28 @@ class RemoteFile(io.RawIOBase):
     """Seekable read-only file over HTTP range requests (enough for zipfile to read the index)."""
 
     def __init__(self, session, params, size):
+        """Remember the HTTP session, request parameters and total size; start reading at byte 0."""
         self.session, self.params, self.size, self.pos = session, params, size, 0
 
     def readable(self):
+        """The remote file can be read (io.RawIOBase protocol)."""
         return True
 
     def seekable(self):
+        """The remote file supports random access through HTTP range requests."""
         return True
 
     def tell(self):
+        """Current read position in bytes."""
         return self.pos
 
     def seek(self, offset, whence=0):
+        """Move the read position (whence 0 = start, 1 = current, 2 = end) and return it."""
         self.pos = {0: offset, 1: self.pos + offset, 2: self.size + offset}[whence]
         return self.pos
 
     def readinto(self, b):
+        """Fill buffer `b` with the next bytes via one HTTP range request; returns the number of bytes read."""
         end = min(self.pos + len(b), self.size) - 1
         if end < self.pos:
             return 0

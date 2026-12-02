@@ -86,6 +86,7 @@ def _rect_in(xy: np.ndarray, ang: float, trim: float):
 
 
 def _corners(r: dict) -> np.ndarray:
+    """Four corners of an oriented footprint rectangle (centre c, axes u / v, extents e)."""
     hu, hv = r["e"][0] / 2 * r["u"], r["e"][1] / 2 * r["v"]
     return np.array([r["c"] - hu - hv, r["c"] + hu - hv, r["c"] + hu + hv, r["c"] - hu + hv])
 
@@ -173,6 +174,7 @@ def instance_solid(P: np.ndarray, hgt: np.ndarray, box: dict, name: str, params:
 
 
 def _poly_area(p):
+    """Area of a polygon (OpenCV contour area)."""
     return float(cv2.contourArea(p.astype(np.float32)))
 
 

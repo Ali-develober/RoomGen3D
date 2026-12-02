@@ -31,6 +31,7 @@ VIEW_W, VIEW_H, VIEW_FOV = 768, 576, 90.0
 
 
 def rooms(sets=("dev", "test", "demo")) -> pd.DataFrame:
+    """Room table of PLAN_V5/V6: dev, held-out and demo rooms with prompts and seeds."""
     rows = []
     for style, split in STYLES.items():
         for r in ROOM_TYPES:
@@ -44,6 +45,7 @@ def rooms(sets=("dev", "test", "demo")) -> pd.DataFrame:
 
 
 def rgb(p) -> np.ndarray:
+    """Read an image file as RGB (error if missing)."""
     im = cv2.imread(str(p))
     if im is None:
         raise FileNotFoundError(p)
@@ -51,6 +53,7 @@ def rgb(p) -> np.ndarray:
 
 
 def save_rgb(p, img: np.ndarray, q: int | None = None) -> None:
+    """Write an RGB image (JPEG quality q if given), creating the folder."""
     Path(p).parent.mkdir(parents=True, exist_ok=True)
     args = [cv2.IMWRITE_JPEG_QUALITY, q] if q else []
     cv2.imwrite(str(p), cv2.cvtColor(img, cv2.COLOR_RGB2BGR), args)
@@ -66,6 +69,7 @@ def level_views(pano: np.ndarray, w: int = VIEW_W, h: int = VIEW_H, fov: float =
 
 
 def brisque(imgs: list[np.ndarray]) -> float:
+    """Mean BRISQUE (piq) of the images."""
     import piq
     import torch
     vals = []
@@ -76,14 +80,17 @@ def brisque(imgs: list[np.ndarray]) -> float:
 
 
 def sharpness(imgs: list[np.ndarray]) -> float:
+    """Mean Laplacian variance of the images."""
     return float(np.mean([eq.laplacian_variance(im) for im in imgs]))
 
 
 def write_json(p, obj) -> None:
+    """Write an indented JSON file."""
     Path(p).write_text(json.dumps(obj, indent=1, default=float))
 
 
 def ade_id2label() -> dict:
+    """ADE20K id -> label map of SegFormer-B2."""
     from transformers import AutoConfig
     cfg = AutoConfig.from_pretrained("nvidia/segformer-b2-finetuned-ade-512-512")
     return {int(k): v for k, v in cfg.id2label.items()}

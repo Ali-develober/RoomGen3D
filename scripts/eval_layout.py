@@ -58,14 +58,17 @@ GROUPS = {"wall": [0], "floor": [3, 28], "ceiling": [5]}
 
 
 def rgb(p):
+    """Read an image file as RGB."""
     return cv2.cvtColor(cv2.imread(str(p)), cv2.COLOR_BGR2RGB)
 
 
 def save_rgb(p, a):
+    """Write an RGB image."""
     cv2.imwrite(str(p), cv2.cvtColor(a, cv2.COLOR_RGB2BGR))
 
 
 def groups(lab: np.ndarray, id2label: dict) -> dict:
+    """Boolean wall / floor / ceiling / furniture masks of an ADE20K label map."""
     furn = fp.class_ids(id2label, set(fp.FURNITURE))
     g = {k: np.isin(lab, v) for k, v in GROUPS.items()}
     g["furniture"] = np.isin(lab, furn)
@@ -73,11 +76,13 @@ def groups(lab: np.ndarray, id2label: dict) -> dict:
 
 
 def iou(a, b):
+    """IoU of two boolean masks (NaN if both are empty)."""
     u = (a | b).sum()
     return float((a & b).sum() / u) if u else np.nan
 
 
 def depth_adherence(pred, gt):
+    """AbsRel and delta<1.25 of a predicted distance map against the layout distance (raw and median-scaled)."""
     m = np.isfinite(pred) & (gt > 0.1)
     p, g = pred[m], gt[m]
     out = {}
@@ -90,6 +95,7 @@ def depth_adherence(pred, gt):
 
 
 def main():
+    """Command-line entry point. Layout first, then the image, then exact 3D."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=None)
     args = ap.parse_args()
@@ -150,6 +156,7 @@ def main():
     clip_model, clip_proc = ev.load_clip(device)
 
     def clip_of(pano, caption):
+        """CLIP Score of four horizontal crops of a panorama against its caption."""
         crops = eq.horizontal_views(pano)
         paths = []
         for i, c in enumerate(crops):

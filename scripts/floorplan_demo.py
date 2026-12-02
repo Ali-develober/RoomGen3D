@@ -31,6 +31,7 @@ from src import reconstruct_3d as r3  # noqa: E402
 
 
 def main():
+    """Command-line entry point. Floor plans of the six demo rooms (outputs of scripts/run_pipeline.py)."""
     device = torch.device("cuda")
     seg = an.load_segmenter(device)
     rows, figs = [], []

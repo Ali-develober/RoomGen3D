@@ -146,6 +146,7 @@ def match_stats(fill: np.ndarray, ref: np.ndarray, seen: np.ndarray) -> np.ndarr
 
 
 def _feather(seen_tex, fill, seen, r=4):
+    """Blend seen texels and the synthetic fill with a Gaussian-feathered weight (radius r texels) at their border."""
     a = cv2.GaussianBlur(seen.astype(np.float32), (0, 0), r)
     a = np.where(seen, np.maximum(a, 0.5), a * 0.8)
     a = np.where(seen, 1.0, a)
@@ -250,6 +251,7 @@ def textured_parts(rd, scene, pano, seed: int = 0, seg=None) -> dict:
 
 
 def _is_backdrop(m, lay) -> bool:
+    """True for the window backdrop meshes that lie outside the room (> 0.5 m beyond a wall)."""
     b = m.bounds
     return b[0][0] < -0.5 or b[0][2] < -0.5 or b[1][0] > lay["W"] + 0.5 or b[1][2] > lay["D"] + 0.5
 
@@ -299,6 +301,7 @@ def export_glb(tp: dict, path) -> None:
     flip = np.diag([1.0, 1.0, -1.0, 1.0])
 
     def add(m, name):
+        """Add a copy of mesh m to the glTF scene in the right-handed glTF frame (z flipped)."""
         m = m.copy()
         m.apply_transform(flip)            # trimesh flips the face winding itself for a mirroring transform
         sc.add_geometry(m, geom_name=name)

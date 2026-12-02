@@ -32,6 +32,7 @@ def img2img_from(pipe):
 
 @torch.inference_mode()
 def hires_pass(i2i, img: np.ndarray, prompt: str, seed: int, strength: float = STRENGTH, size: int = HIRES) -> np.ndarray:
+    """Bicubic upscale to `size` then SD img2img at `strength` (same prompt + detail suffix): adds real detail."""
     from PIL import Image
     up = cv2.resize(img, (size, size), interpolation=cv2.INTER_CUBIC)
     gen = torch.Generator(i2i.device).manual_seed(int(seed) + 1)

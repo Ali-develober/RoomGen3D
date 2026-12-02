@@ -115,18 +115,23 @@ def openings_on_box(dist: np.ndarray, class_map: np.ndarray, id2label: dict, box
 # Primitive list
 # --------------------------------------------------------------------------- #
 class Drawing:
+    """Plan as a list of primitives in metres, rendered identically to PNG, SVG and DXF."""
     def __init__(self):
+        """Empty drawing."""
         self.items = []
 
     def line(self, p0, p1, layer="FURNITURE", lw=0.8, color=INK, ls="-"):
+        """Add a line segment."""
         self.items.append({"t": "line", "p": [np.asarray(p0, float), np.asarray(p1, float)], "layer": layer,
                            "lw": lw, "color": color, "ls": ls})
 
     def poly(self, pts, layer="FURNITURE", lw=0.8, color=INK, fill=None, closed=True):
+        """Add a polyline or polygon (optionally filled)."""
         self.items.append({"t": "poly", "p": np.asarray(pts, float), "layer": layer, "lw": lw, "color": color,
                            "fill": fill, "closed": closed})
 
     def circle(self, c, r, layer="FURNITURE", lw=0.8, color=INK, fill=None):
+        """Add a circle (optionally filled)."""
         self.items.append({"t": "circle", "c": np.asarray(c, float), "r": float(r), "layer": layer, "lw": lw,
                            "color": color, "fill": fill})
 
@@ -136,10 +141,12 @@ class Drawing:
                            "layer": layer, "lw": lw, "color": color, "ls": ls})
 
     def text(self, p, s, pt=LABEL_PT, layer="TEXT", ha="center", va="center", rot=0.0, color=INK, bold=False):
+        """Add a text label."""
         self.items.append({"t": "text", "p": np.asarray(p, float), "s": s, "pt": pt, "layer": layer, "ha": ha,
                            "va": va, "rot": rot, "color": color, "bold": bold})
 
     def bounds(self):
+        """Bounding box (min, max) of all primitives."""
         pts = []
         for it in self.items:
             if it["t"] in ("line", "poly"):
@@ -188,21 +195,27 @@ def hatch_rect(D: Drawing, lo, hi, spacing=0.08, layer="WALLS"):
 # Furniture symbols (local frame: s along the back, t from the back (0) to the front (Dp))
 # --------------------------------------------------------------------------- #
 class Frame:
+    """Local frame of a furniture footprint: s along its width, t from its back to its front."""
     def __init__(self, c, a, b, W, Dp):
+        """Frame from the back centre c, width axis a, depth axis b, width W and depth Dp."""
         self.c, self.a, self.b, self.W, self.D = np.asarray(c, float), np.asarray(a, float), np.asarray(b, float), W, Dp
 
     def __call__(self, s, t):
+        """Drawing coordinates of local point (s, t)."""
         return self.c + s * self.a + (t - self.D / 2) * self.b
 
     def rect(self, s0, s1, t0, t1):
+        """Rectangle [s0, s1] x [t0, t1] in drawing coordinates."""
         return np.array([self(s0, t0), self(s1, t0), self(s1, t1), self(s0, t1)])
 
     def bbox(self):
+        """Axis-aligned bounding box of the footprint."""
         r = self.rect(-self.W / 2, self.W / 2, 0, self.D)
         return r.min(0), r.max(0)
 
 
 def _rounded(F: Frame, s0, s1, t0, t1, rad, n=6):
+    """Rectangle with rounded corners of radius `rad` in the frame."""
     rad = min(rad, (s1 - s0) / 2, (t1 - t0) / 2)
     pts = []
     for (cs, ct, a0) in ((s1 - rad, t0 + rad, -90), (s1 - rad, t1 - rad, 0), (s0 + rad, t1 - rad, 90), (s0 + rad, t0 + rad, 180)):
@@ -212,11 +225,13 @@ def _rounded(F: Frame, s0, s1, t0, t1, rad, n=6):
 
 
 def _ellipse(F: Frame, cs, ct, rs, rt, n=28):
+    """Ellipse polygon centred at (cs, ct) with radii rs, rt in the frame."""
     a = np.linspace(0, 2 * np.pi, n, endpoint=False)
     return np.array([F(cs + rs * np.cos(x), ct + rt * np.sin(x)) for x in a])
 
 
 def symbol(D: Drawing, F: Frame, label: str) -> None:
+    """Draw the architectural symbol of a furniture class (bed, sofa, table, wardrobe, ...)."""
     W, Dp, h = F.W, F.D, F.W / 2
     outline = F.rect(-h, h, 0, Dp)
     L = label
@@ -338,6 +353,7 @@ def _to_plan(p, rot):
 
 def build_drawing(box: dict, solids: list[dict], openings: list[dict], title: str | None = None,
                   note: str = "Approximate: reconstructed from one generated 360° panorama") -> tuple[Drawing, dict]:
+    """Build the full v3 plan drawing: walls, openings, furniture symbols, labels, dimensions, scale bar."""
     from .furniture import _corners
     (x0, x1), (z0, z1) = box["x"], box["z"]
     rot = (z1 - z0) > (x1 - x0)
@@ -467,6 +483,7 @@ def build_drawing(box: dict, solids: list[dict], openings: list[dict], title: st
 # Labels, dimensions and rendering
 # --------------------------------------------------------------------------- #
 def _text_box(p, s, pt, m_per_pt, ha="center", va="center"):
+    """Approximate box (lower-left, upper-right) a text label occupies in metres."""
     w, h = 0.58 * pt * len(s) * m_per_pt, 1.25 * pt * m_per_pt
     x = p[0] - (w / 2 if ha == "center" else 0 if ha == "left" else w)
     y = p[1] - (h / 2 if va == "center" else 0 if va == "bottom" else h)
@@ -474,10 +491,12 @@ def _text_box(p, s, pt, m_per_pt, ha="center", va="center"):
 
 
 def _hit(a, b):
+    """True if two axis-aligned boxes overlap."""
     return not (a[1][0] <= b[0][0] or b[1][0] <= a[0][0] or a[1][1] <= b[0][1] or b[1][1] <= a[0][1])
 
 
 def annotate(Dw: Drawing, info: dict, m_per_pt: float) -> dict:
+    """Place collision-free labels and the dimension lines; returns the placed label boxes."""
     lo, hi = info["lo"], info["hi"]
     obstacles = [p["F"].bbox() for p in info["placed"]]
     labels = []
@@ -518,6 +537,7 @@ def annotate(Dw: Drawing, info: dict, m_per_pt: float) -> dict:
     off = WALL_T + 0.35
 
     def dim(p0, p1, normal, text):
+        """Dimension line from p0 to p1 with ticks and centred text, offset along `normal`."""
         p0, p1, n = np.asarray(p0, float), np.asarray(p1, float), np.asarray(normal, float)
         Dw.line(p0, p1, layer="DIMS", lw=0.5, color=DIM)
         for pp in (p0, p1):
@@ -566,6 +586,7 @@ def annotate(Dw: Drawing, info: dict, m_per_pt: float) -> dict:
 
 
 def render(Dw: Drawing, png=None, svg=None, dpi: int = 150, scale_in_per_m: float = 1.1):
+    """Render a drawing to PNG and / or SVG with matplotlib at a fixed scale."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -653,6 +674,7 @@ def draw_views(Dw: Drawing, info: dict, views: list[dict], radius: float | None 
     cam = _to_plan(np.zeros(2), rot)
 
     def d_at(yaw):                                   # unit direction of a frame-B yaw, in drawing coords
+        """Unit direction of a frame-B yaw in drawing coordinates."""
         t = np.radians(yaw)
         return _to_plan(np.array([np.sin(t), np.cos(t)]), rot)
 

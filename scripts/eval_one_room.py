@@ -50,10 +50,12 @@ TEMPLATES = {"A": (gp.ALT_TEMPLATE, gp.PANO_NEGATIVE), "B": (gp.ONE_ROOM_TEMPLAT
 
 
 def rgb(p):
+    """Read an image file as RGB."""
     return cv2.cvtColor(cv2.imread(str(p)), cv2.COLOR_BGR2RGB)
 
 
 def main():
+    """Command-line entry point. Panoramas that are actually one room."""
     set_seed(42)
     device = torch.device("cuda")
     OUT.mkdir(parents=True, exist_ok=True)

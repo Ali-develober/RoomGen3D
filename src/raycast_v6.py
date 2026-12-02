@@ -19,12 +19,15 @@ from . import equirect as eq
 
 
 def _o3d():
+    """Lazy import of Open3D."""
     import open3d as o3d
     return o3d
 
 
 class Tracer:
+    """Open3D ray caster over a list of coloured meshes (distance, normals, instance ids, colours)."""
     def __init__(self, parts: list):
+        """Add every part's triangles to one RaycastingScene and keep its instance id and colours."""
         o3d = _o3d()
         self.scene = o3d.t.geometry.RaycastingScene()
         self.inst_of_geom, self.face_colors, self.vert_colors, self.faces = [], [], [], []
@@ -50,6 +53,7 @@ class Tracer:
         self.inst_of_geom = np.array(self.inst_of_geom, np.int32)
 
     def cast(self, origins: np.ndarray, dirs: np.ndarray, colors: bool = True) -> dict:
+        """Cast rays from origins along dirs; returns hit distance, normal, instance id and (optionally) colour."""
         o3d = _o3d()
         shape = dirs.shape[:-1]
         o = np.broadcast_to(origins, dirs.shape).reshape(-1, 3)
@@ -91,6 +95,7 @@ def equirect_rays(w: int, h: int, yaw_deg: float = 0.0) -> np.ndarray:
 
 
 def _yaw(yaw_deg: float) -> np.ndarray:
+    """Rotation matrix about the vertical axis by yaw_deg degrees."""
     a = np.deg2rad(yaw_deg)
     return np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
 
@@ -119,6 +124,7 @@ def persp_rays(yaw_deg: float, pitch_deg: float, hfov_deg: float, w: int, h: int
 
 
 def focal(hfov_deg: float, w: int) -> float:
+    """Pinhole focal length in pixels for a horizontal FOV and image width."""
     return (w / 2) / np.tan(np.deg2rad(hfov_deg) / 2)
 
 

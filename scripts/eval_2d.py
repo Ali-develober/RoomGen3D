@@ -29,6 +29,7 @@ from src.utils import set_seed  # noqa: E402
 
 
 def main():
+    """Command-line entry point. 2D evaluation: vanilla SD v1.5 vs. the LoRA checkpoints on the 500 held-out MMIS captions (FID, KID, CLIP Score)."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=None, help="evaluate only N evenly spaced captions")
     ap.add_argument("--batch-size", type=int, default=4)

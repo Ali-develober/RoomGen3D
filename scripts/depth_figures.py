@@ -31,6 +31,7 @@ DEPTH_CMAP = "magma_r"              # near = light, far = dark
 
 
 def show(ax, img, title=None, **kw):
+    """imshow without ticks, with an optional title."""
     ax.imshow(img, **kw)
     ax.set_xticks([])
     ax.set_yticks([])
@@ -136,6 +137,7 @@ def fig_depth(rows, device):
 
 
 def main():
+    """Command-line entry point. Before/after figures for the depth stage (a few NYU test images; one model on the GPU at a time)."""
     device = torch.device("cuda")
     rows = ev.load_nyu_index(ROOT / "data/nyu/test").iloc[ROWS]
     fig_preprocessing(rows.iloc[1])

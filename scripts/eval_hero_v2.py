@@ -45,6 +45,7 @@ GRID = [0.0, 1.0, 2.0, 4.0, 8.0]
 
 
 def gt_main_yaw(gt_inst: np.ndarray, box: dict) -> float | None:
+    """Yaw of the layout's main piece seen from the panorama centre (None if barely visible)."""
     m = gt_inst == 0
     if m.sum() < 20:
         return None
@@ -55,6 +56,7 @@ def gt_main_yaw(gt_inst: np.ndarray, box: dict) -> float | None:
 
 
 def scan(d: Path, room: str, id2label, sets, ana_dir: Path, dist_name: str, gt: bool):
+    """Score every candidate yaw of one room for the hero rule."""
     dist = np.load(d / dist_name)
     cm = cv2.imread(str(ana_dir / "class_v3.png"), cv2.IMREAD_UNCHANGED).astype(np.int32)
     inst = cv2.imread(str(ana_dir / "inst_v3.png"), cv2.IMREAD_UNCHANGED).astype(np.int32) - 1
@@ -80,10 +82,12 @@ def scan(d: Path, room: str, id2label, sets, ana_dir: Path, dist_name: str, gt: 
 
 
 def choose(rows: list[dict], weights: dict, require: bool) -> dict:
+    """Pick the hero with the given weights (optionally requiring the main piece)."""
     return ds.pick_heroes(rows, weights, 1, require_main=require)[0]
 
 
 def main():
+    """Command-line entry point. Hero view that shows the room's MAIN piece."""
     id2label = erb.id2label_ade()
     sets = ds.class_sets(id2label)
     w1 = {**ds.DEFAULT_WEIGHTS, **json.loads((TAB / "shots_weights_selected.json").read_text())}

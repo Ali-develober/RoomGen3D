@@ -54,12 +54,14 @@ GRID = {"inst": [0.25, 0.5, 1.0], "fam": [0.5, 1.0, 2.0], "furn": [2.0, 4.0], "w
 
 
 def load_v3(d: Path, cm_name="class_v3.png", inst_name="inst_v3.png", json_name="inst_v3.json"):
+    """Load a room's v3 class map, instance map and instance list."""
     cm = cv2.imread(str(d / cm_name), cv2.IMREAD_UNCHANGED).astype(np.int32)
     inst = cv2.imread(str(d / inst_name), cv2.IMREAD_UNCHANGED).astype(np.int32) - 1
     return cm, inst, json.loads((d / json_name).read_text())
 
 
 def scan_room(d: Path, id2label: dict, sets: dict) -> tuple[pd.DataFrame, dict]:
+    """Score every hero yaw of one room (predicted and ground-truth measures)."""
     dist = np.load(d / "dist.npy")
     cm, inst, insts = load_v3(d)
     box = rb.fit_box(dist, cm, id2label)
@@ -86,11 +88,13 @@ def pick(df: pd.DataFrame, weights: dict) -> int:
 
 
 def nearest_yaw_row(df: pd.DataFrame, yaw: float) -> int:
+    """Row of the scan table whose yaw is closest to `yaw` (wrap-aware)."""
     d = np.abs((df["yaw"].to_numpy() - yaw + 180) % 360 - 180)
     return int(np.argmin(d))
 
 
 def bench(limit: int | None):
+    """Hero vs baselines on the bench rooms (weights tuned on dev, reported on held-out)."""
     id2label = erb.id2label_ade()
     sets = ds.class_sets(id2label)
     rooms = mb.rooms()
@@ -161,6 +165,7 @@ def bench(limit: int | None):
 
 
 def demo(weights: dict):
+    """Design shots of the six demo rooms with the selected weights (predicted maps only)."""
     id2label = erb.id2label_ade()
     sets = ds.class_sets(id2label)
     rows, figs = [], []
@@ -231,6 +236,7 @@ def demo(weights: dict):
 
 
 def main():
+    """Command-line entry point. Readable 2D design shots - hero-view selection vs. a simple baseline."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--skip-demo", action="store_true")

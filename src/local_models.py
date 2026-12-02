@@ -13,6 +13,7 @@ import functools
 
 @functools.lru_cache(maxsize=None)
 def local(repo_id: str) -> str:
+    """Local snapshot folder of a Hub repo, full or partial (no network request); the repo id if it is not cached."""
     try:
         from huggingface_hub import snapshot_download
         return snapshot_download(repo_id, local_files_only=True)

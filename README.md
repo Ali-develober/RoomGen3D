@@ -1,7 +1,16 @@
 # RoomGen3D: Text-Driven 2D & 3D Interior Design Generation with Image-Processing Enhancement
 
 **Course:** ARTI 403 – Image Processing | Imam Abdulrahman Bin Faisal University
-**Team:** _TBD_ | **Team Leader:** _TBD_
+**Team:** [NAME / ID], [NAME / ID], [NAME / ID] | **Team Leader:** [NAME / ID]
+
+---
+
+## Final submission (December 2026)
+
+- **Source-code notebook:** [`RoomGen3D_Final.ipynb`](RoomGen3D_Final.ipynb) — the whole pipeline in order (environment → datasets → preprocessing → SD + LoRA → layout / assets → panorama → depth / 3D → floor plan → evaluation → visualisations → optional Gradio demo), executed with outputs saved. Everything runs live except three heavy parts that are loaded from disk and labelled as such: the v6 360° room (needs ≥ 7 GB free RAM for SDXL), the LoRA training (70 min) and the full evaluations (hours).
+- **Paper handoff:** [`PAPER_HANDOFF.md`](PAPER_HANDOFF.md) (every number with its source; `NOT MEASURED` where applicable) and `paper_assets/` (16 figures at 300 dpi + `CAPTIONS.md`, built by `scripts/make_paper_assets.py`); both zipped in `paper_handoff.zip` (not in git).
+- **Pipeline frozen** at git tag `v6-final`; the submission is tagged `submission`. The submission changes no pipeline logic: docstrings and comments, pinned `requirements.txt`, the notebook, the paper figures, and `archive/` for files outside the pipeline.
+- **Run:** `python -m venv .venv`, `.venv\Scripts\python.exe -m pip install -r requirements.txt`, then open the notebook from the repository root, or start the demo with `.venv\Scripts\python.exe app\app.py`.
 
 ---
 
@@ -1101,7 +1110,9 @@ prompt + seed -> layout by interior-design rules (room size per type, ceiling 2.
 
 † **v6 panorama metrics: measured before the final prompt order and window repair; not re-measured.** The shipped panorama (window phrase right after the room, window repair, extra-window removal) was not measured with these metrics. A post-freeze re-measurement was started and stopped (memory / disk limits, see `PROGRESS.md`). The panorama ranking rule (ControlNet small 0.9) was written after the sweep and ranked only the 5 dev rooms of that sweep; it is post-hoc and was not validated on held-out rooms.
 
-Decisions and negative results (details in `PROGRESS.md`): the ControlNet-mid and the T2I-Adapter lost to ControlNet-small 0.9 by mean rank on 5 dev rooms (post-hoc: the ranking rule was written after the sweep and not validated on held-out rooms); weaker conditioning split the 8-seat table into two tables; the depth condition had to be redesigned after looking at the first panoramas (window backdrop instead of a flat pane, fabric curtains instead of box pleats, a camera away from blank near walls); moving the window phrase forward in the prompt did not bring back painted-over windows (the repair does); a border-crop penalty for cameras made the wall views worse (reverted); IP-Adapter was not tested (disk floor). In the shots our LoRA ties with the no-LoRA pipeline on the rank (better KID / CLIP, softer) and the tie went to the no-LoRA config by the consistency priority. The milestone-2 metrics were measured before the final prompt order and window repair; not re-measured. Screens: `results/figures/v6_review_r13_<room>.png` (every view, headed Chromium), `v6_before_after_<room>.png` and `v6_before_after_overview.png`, `v6_scene_demo.png`, `v6_assets_sheet.png`, `v6_ui_*_arabic_locale.png`. Acceptance list: `PLAN_V6.md`.
+**Final shipped panoramas, six demo rooms only (measured 2 Dec 2026, same code `scripts/eval_v6_pano.py`, `results/tables/v6_pano_final_demo_summary.csv`; n = 6, so KID / FID are noisy):** depth AbsRel / δ1 vs the proxy 0.035 / 0.991, furniture present 68 %, straight-line share 0.45, BRISQUE 41.7, seam ratio 0.77, CLIP 20.3, KID 49.6 ×10³, window share generated / proxy 0.060 / 0.046 (pre-final on the same rooms: 0.034 / 0.994, 64 %, 0.49, 43.9, 0.88, 20.6, 45.5, 0.035 / 0.046). Dev and held-out rooms remain not re-measured.
+
+Decisions and negative results (details in `PROGRESS.md`): the ControlNet-mid and the T2I-Adapter lost to ControlNet-small 0.9 by mean rank on 5 dev rooms (post-hoc: the ranking rule was written after the sweep and not validated on held-out rooms); weaker conditioning split the 8-seat table into two tables; the depth condition had to be redesigned after looking at the first panoramas (window backdrop instead of a flat pane, fabric curtains instead of box pleats, a camera away from blank near walls); moving the window phrase forward in the prompt did not bring back painted-over windows (the repair does); a border-crop penalty for cameras made the wall views worse (reverted); IP-Adapter was not tested (disk floor). In the shots our LoRA ties with the no-LoRA pipeline on the rank (better KID at every strength, better CLIP at 0.35 and 0.55 but not at 0.45, softer) and the tie went to the no-LoRA config by the consistency priority. The milestone-2 metrics were measured before the final prompt order and window repair; not re-measured. Screens: `results/figures/v6_review_r13_<room>.png` (every view, headed Chromium), `v6_before_after_<room>.png` and `v6_before_after_overview.png`, `v6_scene_demo.png`, `v6_assets_sheet.png`, `v6_ui_*_arabic_locale.png`. Acceptance list: `PLAN_V6.md`.
 
 ### Demo modes (v6)
 **360° Room** runs **v6, scene first** by default (toggle: image first = v5). Top: gallery of the design shots (H, H2, A-D; captions say whether each passes the framing test) next to the floor plan with every camera and view cone. Tabs: **Inside** (panorama viewer, opens towards the main furniture, offline), **Dollhouse** (textured scene, real furniture models; local model-viewer, offline), **Top-down** (orthographic, plan orientation), **Free orbit**. Analysis: the reprojected shots before re-rendering, panorama, depth condition, edges, segmentation. **Quick** keeps its Steps / CFG / hires options, shown only in Quick. Nothing loads at start; the app makes no Hub requests once the models are local.
@@ -1145,9 +1156,11 @@ Python · PyTorch · HuggingFace Diffusers · PEFT · Transformers · OpenCV · 
 ```
 RoomGen3D/
 ├── README.md
-├── requirements.txt
-├── notebooks/
-│   └── RoomGen3D.ipynb        # Full pipeline, step by step (course submission)
+├── RoomGen3D_Final.ipynb      # Full pipeline, step by step (course submission, executed)
+├── PAPER_HANDOFF.md           # Facts and numbers for the IEEE paper
+├── paper_assets/              # Paper figures (300 dpi) + CAPTIONS.md (scripts/make_paper_assets.py)
+├── archive/                   # Files kept for the record, not part of the pipeline (see archive/README.md)
+├── requirements.txt           # Pinned versions of the project .venv
 ├── src/
 │   ├── data_cleaning.py       # Blur/exposure filtering
 │   ├── preprocessing.py       # Denoise, CLAHE, sharpen, normalize
@@ -1303,6 +1316,7 @@ Version 5 (PLAN_V5.md):
 
 - [ ] Paper (Word + PDF) in IEEE format, template source cited in footnote
 - [ ] Plagiarism/similarity report
-- [ ] Jupyter notebook: clean, commented, logical order
+- [x] Jupyter notebook: clean, commented, logical order (`RoomGen3D_Final.ipynb`)
+- [x] Paper handoff with all results (`PAPER_HANDOFF.md`, `paper_assets/`)
 - [ ] PowerPoint slides
 - [ ] Project title + team members on every file

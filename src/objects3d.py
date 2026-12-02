@@ -62,6 +62,7 @@ def _install_mcubes():
     from skimage.measure import marching_cubes as sk_mc
 
     def marching_cubes(vol: torch.Tensor, thresh: float):
+        """torchmcubes-compatible marching cubes implemented with scikit-image."""
         v = vol.detach().float().cpu().numpy()
         if not (v.min() < thresh < v.max()):
             return torch.zeros((0, 3)), torch.zeros((0, 3), dtype=torch.long)
@@ -99,6 +100,7 @@ def _remap_vit_keys(ckpt: dict, target: dict) -> dict:
 
 
 def load_triposr(device, chunk: int = 8192):
+    """Load TripoSR (v4 furniture experiment) with our marching-cubes shim and without rembg."""
     _install_mcubes()
     if "rembg" not in sys.modules:          # imported by tsr.utils but only needed for background removal;
         sys.modules["rembg"] = types.ModuleType("rembg")       # we cut objects out with our own masks
@@ -155,6 +157,7 @@ def instance_view(hires: np.ndarray, inst_map: np.ndarray, dist: np.ndarray, iid
 
 
 def _hull(mask: np.ndarray) -> np.ndarray:
+    """Filled convex hull of a binary mask."""
     ys, xs = np.nonzero(mask)
     out = np.zeros_like(mask)
     if len(xs) < 3:
@@ -234,6 +237,7 @@ def prepare_input(v: dict, size: int = IN_SIZE, ratio: float = FG_RATIO, inpaint
 # Placement
 # --------------------------------------------------------------------------- #
 def _view_dir_B(v: dict, box: dict) -> np.ndarray:
+    """Viewing direction of a perspective view expressed in the room-box frame."""
     y, p = np.radians(v["yaw"]), np.radians(v["pitch"])
     d_cam = np.array([np.cos(p) * np.sin(y), -np.sin(p), np.cos(p) * np.cos(y)])
     return d_cam @ box["R"].T @ box["Q"]
@@ -253,6 +257,7 @@ def place(obj: dict, solid: dict, box: dict, front_B: np.ndarray) -> np.ndarray:
     vv = np.array([solid["v"][0], 0.0, solid["v"][1]])
     a, b, h = P @ u, P @ vv, -P[:, 1]
     def fit(x, lo, hi):
+        """Linearly rescale x so that its range becomes [lo, hi]."""
         span = max(x.max() - x.min(), 1e-6)
         return lo + (x - x.min()) / span * (hi - lo)
     a = fit(a, -solid["e"][0] / 2, solid["e"][0] / 2)
@@ -263,6 +268,7 @@ def place(obj: dict, solid: dict, box: dict, front_B: np.ndarray) -> np.ndarray:
 
 
 def _silhouette(VB: np.ndarray, F: np.ndarray, box: dict, rays_B: np.ndarray) -> np.ndarray:
+    """Binary silhouette of a mesh seen along the given rays (Open3D ray casting)."""
     import open3d as o3d
     sc = o3d.t.geometry.RaycastingScene()
     sc.add_triangles(o3d.core.Tensor(VB.astype(np.float32)), o3d.core.Tensor(F.astype(np.uint32)))
@@ -287,6 +293,7 @@ def orient(obj: dict, solid: dict, box: dict, v: dict, inst_map: np.ndarray, dis
     own_d = float(np.median(dist[m]))
     care = ~(((sub_i >= 0) & (sub_i != iid) & (sub_d < own_d * 0.97)).ravel())   # closer instances: ignore
     def iou(sil):
+        """Silhouette IoU against the target mask inside the 'care' region."""
         a, b = sil & care, tgt & care
         return float((a & b).sum() / max((a | b).sum(), 1))
     # block baseline: the v3 solid as a box

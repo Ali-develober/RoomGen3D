@@ -64,6 +64,7 @@ OUT = ROOT / "outputs" / "pano_eval"
 
 
 def prompt_table(limit=None) -> pd.DataFrame:
+    """Prompts of the panorama evaluation (5 rooms x 6 styles x 2 seeds)."""
     rows = []
     for s in STYLES:
         for r in ROOMS:
@@ -78,6 +79,7 @@ def prompt_table(limit=None) -> pd.DataFrame:
 
 
 def generate_all(df, device) -> pd.DataFrame:
+    """Generate every configuration's panoramas (resumable) and record the timing."""
     times = []
     for alt in (False, True):
         todo = [(c, r) for c in CONFIGS if (CONFIGS[c][0] is None) == alt
@@ -101,10 +103,12 @@ def generate_all(df, device) -> pd.DataFrame:
 
 
 def load(path) -> np.ndarray:
+    """Read an image file as RGB."""
     return cv2.cvtColor(cv2.imread(str(path)), cv2.COLOR_BGR2RGB)
 
 
 def metrics(df, device) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Seam ratio, CLIP and FID / KID of every configuration."""
     per = []
     for c in CONFIGS:
         for _, r in df.iterrows():
@@ -130,12 +134,14 @@ def metrics(df, device) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def select(summ: pd.DataFrame) -> str:
+    """Fixed rule: lowest mean rank of KID and CLIP among the circular configurations."""
     s = summ[summ["config"].isin(SWEEP)].copy()
     s["rank"] = s["kid_x1e3"].rank() + s["clip_mean"].rank(ascending=False)
     return s.sort_values(["rank", "kid_x1e3"]).iloc[0]["config"]
 
 
 def super_resolution(df, cfg: str, device) -> tuple[pd.DataFrame, dict]:
+    """Bicubic + unsharp vs Real-ESRGAN x2 on the selected panoramas."""
     net = gp.load_esrgan(device)
     rows, example = [], {}
     sub = df[df["seed"] == SEEDS[0]]
@@ -159,6 +165,7 @@ def super_resolution(df, cfg: str, device) -> tuple[pd.DataFrame, dict]:
 
 
 def fig_grid(df, path: Path, n: int = 4) -> None:
+    """Grid figure of panoramas per configuration, rolled so the seam is in the middle."""
     ids = df["id"].iloc[np.linspace(0, len(df) - 1, n).round().astype(int)].tolist()
     cfgs = list(CONFIGS)
     fig, axes = plt.subplots(len(ids), len(cfgs), figsize=(4.2 * len(cfgs), 2.4 * len(ids)), dpi=100)
@@ -182,6 +189,7 @@ def fig_grid(df, path: Path, n: int = 4) -> None:
 
 
 def fig_metrics(summ: pd.DataFrame, best: str, path: Path) -> None:
+    """Bar charts of seam ratio, CLIP, FID and KID per configuration."""
     fig, axes = plt.subplots(1, 4, figsize=(18, 3.8), dpi=110)
     for ax, (col, title, err) in zip(axes, [("seam_median", "Seam ratio (median, 1 = seamless)", None),
                                             ("clip_mean", "CLIP score (crops) ↑", "clip_std"),
@@ -201,6 +209,7 @@ def fig_metrics(summ: pd.DataFrame, best: str, path: Path) -> None:
 
 
 def fig_sr(ex: dict, path: Path) -> None:
+    """Crop comparison of the super-resolution methods."""
     h, w = ex["input"].shape[:2]
     y0, x0, s = h // 2 - 160, w // 2 - 240, 320
     fig, axes = plt.subplots(1, 3, figsize=(15, 5.4), dpi=110)
@@ -215,6 +224,7 @@ def fig_sr(ex: dict, path: Path) -> None:
 
 
 def main():
+    """Command-line entry point. 360 degree panorama generation and super-resolution."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=None)
     args = ap.parse_args()

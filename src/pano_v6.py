@@ -67,6 +67,7 @@ NEGATIVE = ("glass walls, floor-to-ceiling windows, glass facade, sea view, ocea
 
 
 def _tokenizer():
+    """SDXL's first CLIP tokenizer (loaded from the local checkpoint)."""
     from transformers import CLIPTokenizer
     return CLIPTokenizer.from_pretrained(str(gx.SDXL_BASE / "tokenizer"))
 
@@ -93,6 +94,7 @@ def fit_tokens(text: str, limit: int = MAX_TOKENS) -> str:
 
 
 def assert_tokens(text: str, limit: int = MAX_TOKENS) -> str:
+    """Fail loudly if a prompt exceeds the 77-token CLIP limit (it would be silently truncated)."""
     n = n_tokens(text)
     assert n <= limit, f"prompt has {n} > {limit} CLIP tokens: {text!r}"
     return text
@@ -110,6 +112,7 @@ def furniture_phrase(lay: dict, max_items: int = 5) -> str:
 
 
 def style_words(style: str) -> tuple[str, str]:
+    """Materials and palette words for a style (coastal -> light oak, linen, rattan, pale blue, ...)."""
     s = style.lower()
     for k in sorted(STYLE_WORDS, key=len, reverse=True):
         if k in s or s in k:
@@ -118,6 +121,7 @@ def style_words(style: str) -> tuple[str, str]:
 
 
 def floor_words(lay: dict) -> str:
+    """Floor material for the style; wet rooms (kitchen, bathroom) get a tile floor instead of wood."""
     s = lay["style"].lower()
     f = next((v for k, v in FLOORS.items() if k in s or s in k), "wood floor")
     if lay["room"] in WET and "wood" in f:
@@ -126,6 +130,7 @@ def floor_words(lay: dict) -> str:
 
 
 def windows_phrase(lay: dict) -> str:
+    """Prompt phrase with the layout's window count, e.g. 'two windows with curtains'."""
     n = sum(o["kind"] == "window" for o in lay["openings"])
     return "one window with curtains" if n == 1 else f"{NUM.get(n, str(n))} windows with curtains"
 

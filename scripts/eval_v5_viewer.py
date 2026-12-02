@@ -43,6 +43,7 @@ HOLE_MAX = 0.02
 
 
 def hole_share(mesh, box, dist, yaw, fov, origin_A, w=320, h=240):
+    """Share of a view never seen from the panorama centre when the camera moves (mesh walking limit)."""
     from src import design_shots as ds
     from src import room_mesh as rm
     r, _ = ds.view_rays(w, h, fov)
@@ -63,6 +64,7 @@ def hole_share(mesh, box, dist, yaw, fov, origin_A, w=320, h=240):
 
 
 def part_mesh():
+    """Mesh walking-limit measurement on the dev rooms."""
     id2label = vc.ade_id2label()
     df = vc.rooms(["dev"])
     rows = []
@@ -112,6 +114,7 @@ def part_mesh():
 
 
 def ncc(a, b):
+    """Normalised cross-correlation of two images at 300 x 225 grey."""
     a = cv2.cvtColor(cv2.resize(a, (300, 225), interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2GRAY).astype(np.float64)
     b = cv2.cvtColor(cv2.resize(b, (300, 225), interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2GRAY).astype(np.float64)
     a, b = a - a.mean(), b - b.mean()
@@ -119,6 +122,7 @@ def ncc(a, b):
 
 
 def shoot_viewer(page, html: Path, views: list[tuple]) -> list[np.ndarray]:
+    """Screenshots of the panorama viewer page at the given views (Playwright)."""
     page.goto("file:///" + str(html.resolve()).replace("\\", "/"))
     page.wait_for_function("() => window.viewerReady === true", timeout=120000)
     page.wait_for_timeout(400)
@@ -133,6 +137,7 @@ def shoot_viewer(page, html: Path, views: list[tuple]) -> list[np.ndarray]:
 
 
 def part_browser(headless: bool, room_dir: str = "outputs/v5_demo"):
+    """Real-browser check: Inside viewer opening view vs the hero shot."""
     from playwright.sync_api import sync_playwright
     from src import pipeline as pl
     rows, over = [], []
@@ -182,6 +187,7 @@ def part_browser(headless: bool, room_dir: str = "outputs/v5_demo"):
 
 
 def main():
+    """Command-line entry point. The Inside view without tearing."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--part", default="mesh")
     ap.add_argument("--headless", action="store_true")

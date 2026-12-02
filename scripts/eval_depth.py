@@ -53,6 +53,7 @@ def part_ok(path: Path, n_images: int, columns: list[str], fresh: bool) -> bool:
 
 
 def write_part(out: pd.DataFrame, path: Path) -> None:
+    """Write a partial result table atomically (temporary file, then rename) so runs can resume."""
     tmp = path.with_suffix(".tmp")
     out.to_csv(tmp, index=False)
     tmp.replace(path)                               # atomic: a killed run never leaves a half-written part
@@ -80,6 +81,7 @@ def run_part(part_path: Path, model_name: str, df, degradation, device, cache: d
 
 
 def main():
+    """Command-line entry point. Depth evaluation on the NYU Depth V2 test set (see src/evaluate.py, src/depth.py)."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=None, help="evaluate only N evenly spaced images")
     ap.add_argument("--fresh", action="store_true", help="recompute parts even if they already exist")

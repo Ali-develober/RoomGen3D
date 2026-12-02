@@ -61,11 +61,13 @@ GROUPS = {"wall": [0], "floor": [3, 28], "ceiling": [5], "door": [14, 58], "wind
 
 
 def iou(a, b):
+    """IoU of two boolean masks (NaN if both are empty)."""
     u = (a | b).sum()
     return float((a & b).sum() / u) if u else np.nan
 
 
 def crops8(pano):
+    """Eight 90 deg horizontal perspective crops (384 px) of a panorama."""
     return [eq.e2p(pano, 90, 45 * i, 0, 384) for i in range(8)]
 
 
@@ -120,6 +122,7 @@ def img2img(pipe, img: np.ndarray, prompt: str, seed: int) -> np.ndarray:
 
 
 def pano_path(name, rid):
+    """Panorama file of a configuration and room."""
     return mb.OUT / rid / "pano.png" if name == "m6" else OUT / name / rid / "pano.png"
 
 
@@ -172,6 +175,7 @@ def analyse(cfgs: dict, rooms: pd.DataFrame, device) -> pd.DataFrame:
 
 
 def kid_table(cfgs, rooms, device, split) -> pd.DataFrame:
+    """KID / FID of each configuration's crops against the 500 MMIS hold-out images."""
     hold = ev.load_holdout(ROOT / "data/mmis/fid_holdout.csv", ROOT / "data/mmis")
     sets = {n: [str(OUT / n / r.id / "crops" / f"{i}.png") for r in rooms.itertuples() for i in range(8)] for n in cfgs}
     fk = ev.fid_kid(list(hold["real_path"]), sets, device)
@@ -180,12 +184,14 @@ def kid_table(cfgs, rooms, device, split) -> pd.DataFrame:
 
 
 def summarize(per: pd.DataFrame, kid: pd.DataFrame) -> pd.DataFrame:
+    """Mean adherence and quality metrics per configuration and split."""
     cols = ["absrel_raw", "delta1_raw", "absrel_scaled", "iou_furniture", "iou_door", "iou_window", "miou", "clip"]
     s = per.groupby(["split", "config"])[cols].mean().reset_index()
     return s.merge(kid, on=["split", "config"], how="left")
 
 
 def main():
+    """Command-line entry point. Layout-first image quality vs. layout adherence."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=None)
     args = ap.parse_args()

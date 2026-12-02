@@ -33,6 +33,7 @@ NAME = "depth_anything_metric"
 
 
 def main():
+    """Command-line entry point. Score the metric depth model of the 3D stage on the 654 NYU Depth V2 test images (clean, raw input)."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=None, help="smoke test on N evenly spaced images (no tables written)")
     ap.add_argument("--fresh", action="store_true")

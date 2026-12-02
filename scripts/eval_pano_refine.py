@@ -64,6 +64,7 @@ DEVICE = torch.device("cuda")
 
 
 def rooms(limit=None) -> pd.DataFrame:
+    """Bench and demo rooms of the panorama refinement experiment."""
     b = mb.rooms()
     rows = []
     for r in b.itertuples():
@@ -84,6 +85,7 @@ def rooms(limit=None) -> pd.DataFrame:
 
 
 def parse(cfg: str):
+    """(model, strength) of an img2img configuration name; (None, None) otherwise."""
     if not cfg.startswith("i2i"):
         return None, None
     _, kind, s = cfg.split("_")
@@ -91,6 +93,7 @@ def parse(cfg: str):
 
 
 def shots(pano: np.ndarray) -> list[np.ndarray]:
+    """Level 80 deg shots of a panorama at the fixed evaluation yaws."""
     I = {"R": np.eye(3), "Q": np.eye(3)}
     return [ds.render_view(pano, ds.view_to_cam(I, y), ds.SHOT_W, ds.SHOT_H, ds.HERO_FOV) for y in SHOT_YAWS]
 
@@ -185,6 +188,7 @@ def stage_metrics(df: pd.DataFrame):
 
 
 def kid_table(per: pd.DataFrame, subset: str) -> pd.DataFrame:
+    """KID of each configuration's shots against the MMIS hold-out images."""
     hold = ev.load_holdout(ROOT / "data/mmis/fid_holdout.csv", ROOT / "data/mmis")
     sets = {}
     for cfg, g in per[per["set"] == subset].groupby("config"):
@@ -195,6 +199,7 @@ def kid_table(per: pd.DataFrame, subset: str) -> pd.DataFrame:
 
 
 def summarize(per: pd.DataFrame, subset: str) -> pd.DataFrame:
+    """Mean metrics per configuration for a subset of rooms."""
     cols = ["sharpness", "brisque", "clip", "edge_f1", "depth_absrel", "overlap_diff", "boundary_ratio",
             "seam_ratio", "seconds", "peak_vram_gb"]
     s = per[per["set"] == subset].groupby("config")[cols].mean().reset_index()
@@ -202,6 +207,7 @@ def summarize(per: pd.DataFrame, subset: str) -> pd.DataFrame:
 
 
 def select(dev: pd.DataFrame) -> dict:
+    """Fixed rule: drift guard, then best mean rank of sharpness, BRISQUE, KID and CLIP."""
     e = dev.set_index("config").loc["esrgan"]
     ok = dev[(dev["edge_f1"] >= 0.9 * e["edge_f1"]) & (dev["depth_absrel"] <= 2 * e["depth_absrel"] + 0.01)].copy()
     ranks = pd.DataFrame({"sharpness": ok["sharpness"].rank(ascending=False), "brisque": ok["brisque"].rank(),
@@ -214,6 +220,7 @@ def select(dev: pd.DataFrame) -> dict:
 
 
 def figures(per: pd.DataFrame, configs: list[str], room_ids: list[str]):
+    """Crop figure of every configuration for a few rooms."""
     fig, axes = plt.subplots(len(room_ids), len(configs), figsize=(3.6 * len(configs), 3.0 * len(room_ids)), dpi=80,
                              squeeze=False)
     for i, rid in enumerate(room_ids):
@@ -233,6 +240,7 @@ def figures(per: pd.DataFrame, configs: list[str], room_ids: list[str]):
 
 
 def main():
+    """Command-line entry point. A sharper panorama - comparison of refinement configurations."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", default="all")
     ap.add_argument("--limit", type=int, default=None)

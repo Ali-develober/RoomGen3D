@@ -205,6 +205,7 @@ def fid_kid(real_paths, fake_sets: dict, device, batch: int = 50) -> dict:
 
 
 def load_clip(device):
+    """Load CLIP ViT-L/14 (fp16) and its processor for CLIP Score."""
     from transformers import CLIPModel, CLIPProcessor
     model = CLIPModel.from_pretrained(CLIP_MODEL, dtype=torch.float16).to(device).eval()
     return model, CLIPProcessor.from_pretrained(CLIP_MODEL)
@@ -710,6 +711,7 @@ def _bar_panel(ax, labels, values, colors, fmt="{:.3f}", ref=None, ref_label=Non
 
 
 def _cond_style(conds):
+    """Short labels, colours and hatch patterns of the given preprocessing conditions (for bar charts)."""
     return ([CONDITION_SHORT[c] for c in conds], [CONDITION_COLORS[c] for c in conds],
             [CONDITION_HATCH.get(c, "") for c in conds])
 

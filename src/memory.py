@@ -28,6 +28,7 @@ def free(*objs) -> None:
 
 
 def ram_free_gb() -> float:
+    """Available system RAM in GB."""
     return psutil.virtual_memory().available / 2 ** 30
 
 
@@ -64,6 +65,7 @@ class PeakMonitor:
     """Peak resident RAM of this process (sampled every `interval` s) and peak CUDA memory of a block."""
 
     def __init__(self, interval: float = 0.25):
+        """Prepare a background sampler of process RSS every `interval` seconds."""
         self.interval = interval
         self.proc = psutil.Process()
         self.peak_ram_gb = 0.0
@@ -72,11 +74,13 @@ class PeakMonitor:
         self._stop = threading.Event()
 
     def _run(self):
+        """Sampler thread: track the peak process RSS until stopped."""
         while not self._stop.is_set():
             self.peak_ram_gb = max(self.peak_ram_gb, self.proc.memory_info().rss / 2 ** 30)
             time.sleep(self.interval)
 
     def __enter__(self):
+        """Reset the CUDA peak counter and start sampling RAM."""
         if torch.cuda.is_available():
             torch.cuda.synchronize()
             torch.cuda.reset_peak_memory_stats()
@@ -87,6 +91,7 @@ class PeakMonitor:
         return self
 
     def __exit__(self, *exc):
+        """Stop sampling and read the peak VRAM allocated inside the block."""
         if torch.cuda.is_available():
             torch.cuda.synchronize()
             self.peak_vram_gb = torch.cuda.max_memory_allocated() / 2 ** 30

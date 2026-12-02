@@ -51,6 +51,7 @@ MAGENTA = "#ff00ff"
 
 
 def page_html(src: str, tone: str) -> str:
+    """Minimal <model-viewer> page with the given tone mapping."""
     return (f'<!doctype html><html><head><meta charset="utf-8"><script type="module" src="{vc.MV_JS}"></script>'
             f'<style>body{{margin:0;background:#fff}} model-viewer{{width:{W}px;height:{H}px;display:block}}</style>'
             f'</head><body><model-viewer id="mv" src="{src}" camera-controls interaction-prompt="none" '
@@ -59,6 +60,7 @@ def page_html(src: str, tone: str) -> str:
 
 
 def shoot(page, url, views, bg):
+    """Screenshots of the viewer at the given camera poses on a given background."""
     page.goto(url)
     page.wait_for_function("() => { const m = document.getElementById('mv'); return m && m.loaded; }", timeout=180000)
     out = []
@@ -75,15 +77,18 @@ def shoot(page, url, views, bg):
 
 
 def lon_A(box, yaw_B):
+    """Panorama longitude of a frame-B yaw."""
     d = box["Q"] @ np.array([np.sin(np.radians(yaw_B)), 0.0, np.cos(np.radians(yaw_B))])
     return float(np.degrees(np.arctan2(d[0], d[2])))
 
 
 def magenta(img):
+    """Share of pure-magenta pixels (background showing through holes)."""
     return float(((img[..., 0] > 235) & (img[..., 1] < 25) & (img[..., 2] > 235)).mean())
 
 
 def main():
+    """Command-line entry point. The inside viewer in a real browser (headed Chromium via Playwright, <model-viewer> 3.5 as in the app), v3 against v4, for the six demo rooms."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--headless", action="store_true")
     a = ap.parse_args()

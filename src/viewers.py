@@ -87,5 +87,6 @@ def pano_sphere(pano: np.ndarray, radius: float = 10.0, n_lon: int = 128, n_lat:
 
 
 def pano_sphere_glb(pano: np.ndarray, path) -> None:
+    """Write the panorama on an inward-facing sphere as a double-sided .glb."""
     from . import textured_mesh as tm
     tm.export_glb(pano_sphere(pano), path, double_sided=True)

@@ -48,6 +48,7 @@ def ensure_meta(files: list[dict]) -> None:
 
 
 def main():
+    """Command-line entry point. Download a balanced ~8K-image MMIS subset (images only, no audio) from Google Drive."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--total", type=int, default=8000, help="target subset size")
     ap.add_argument("--limit", type=int, default=0, help="only download the first N images (testing)")

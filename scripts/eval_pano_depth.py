@@ -57,10 +57,12 @@ METHODS = ["A_scale", "A_scale_shift", "B_dap", "B_dap_wrap"]
 
 
 def load(path) -> np.ndarray:
+    """Read an image file as RGB."""
     return cv2.cvtColor(cv2.imread(str(path)), cv2.COLOR_BGR2RGB)
 
 
 def selected_config() -> str:
+    """Panorama configuration selected in milestone 2."""
     t = pd.read_csv(ROOT / "results/tables/pano_configs.csv")
     return t.loc[t["selected"], "config"].iloc[0]
 
@@ -80,6 +82,7 @@ def geometry(dist: np.ndarray, cm: np.ndarray, id2label: dict) -> dict:
     out = {}
 
     def sample(mask, n=40_000):
+        """Points of an eroded mask, subsampled to at most n."""
         m = cv2.erode(mask.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
         p = pts[m]
         return p if len(p) <= n else p[rng.choice(len(p), n, replace=False)]
@@ -136,6 +139,7 @@ def geometry(dist: np.ndarray, cm: np.ndarray, id2label: dict) -> dict:
 
 
 def run_method_a(ids, cfg, device, limit_tag) -> pd.DataFrame:
+    """Method A: multi-view Depth Anything with per-view scale (and shift) alignment."""
     rows = []
     model, proc = dp.load_depth_model("depth_anything_metric", device)
     for pid in tqdm(ids, desc="method A", unit="pano"):
@@ -163,6 +167,7 @@ def run_method_a(ids, cfg, device, limit_tag) -> pd.DataFrame:
 
 
 def run_method_b(ids, cfg, device) -> pd.DataFrame:
+    """Method B: DAP, with and without the wrap fix and refinement."""
     rows = []
     model, info = pd_.load_dap(device)
     print("DAP weights:", info)
@@ -185,6 +190,7 @@ def run_method_b(ids, cfg, device) -> pd.DataFrame:
 
 
 def fig_examples(ids, cfg, path, n=3):
+    """Figure: panorama | method A unaligned | method A aligned | DAP."""
     pick = ids[:: max(1, len(ids) // n)][:n]
     cols = ["image", "A_unaligned", "A_scale", "B_dap"]
     fig, axes = plt.subplots(len(pick), 4, figsize=(20, 2.9 * len(pick)), dpi=100)
@@ -206,6 +212,7 @@ def fig_examples(ids, cfg, path, n=3):
 
 
 def main():
+    """Command-line entry point. Panoramic depth, method A (multi-view Depth Anything + global alignment) vs. method B (DAP; B_dap_wrap = DAP run twice, on the panorama and on it ..."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=None)
     args = ap.parse_args()

@@ -28,6 +28,7 @@ NEGATIVE = "blurry, lowres, soft, distorted, deformed, text, watermark, people"
 
 
 def load_tile_pipeline(device, lora_dir=None):
+    """SD 1.5 + ControlNet tile img2img (polish-round comparison only; not used by any mode)."""
     from diffusers import ControlNetModel, DDIMScheduler, StableDiffusionControlNetImg2ImgPipeline
     from .generate_2d import BASE_MODEL
     cn = ControlNetModel.from_pretrained(str(CONTROLNET_TILE), dtype=torch.float16)
@@ -44,6 +45,7 @@ def load_tile_pipeline(device, lora_dir=None):
 
 
 def _starts(n: int, tile: int, overlap: int) -> list[int]:
+    """Start offsets of overlapping tiles that cover n pixels."""
     if n <= tile:
         return [0]
     step = tile - overlap
@@ -54,6 +56,7 @@ def _starts(n: int, tile: int, overlap: int) -> list[int]:
 @torch.inference_mode()
 def tile_upscale(pipe, img: np.ndarray, prompt: str, strength: float = 0.4, seed: int = 0, out_w: int = OUT_W,
                  out_h: int = OUT_H, cond_scale: float = 1.0) -> tuple[np.ndarray, float]:
+    """Lanczos upscale, then tiled ControlNet-tile img2img (comparison method)."""
     from PIL import Image
     t0 = time.perf_counter()
     up = cv2.resize(img, (out_w, out_h), interpolation=cv2.INTER_LANCZOS4)
@@ -80,6 +83,7 @@ def tile_upscale(pipe, img: np.ndarray, prompt: str, strength: float = 0.4, seed
 
 @torch.inference_mode()
 def esrgan_shot(net, img: np.ndarray, out_w: int = OUT_W, out_h: int = OUT_H) -> tuple[np.ndarray, float]:
+    """Real-ESRGAN x2 on a perspective shot (tiled, no wrap) resized to out_w x out_h; returns (image, seconds)."""
     from .generate_pano import esrgan_upscale
     t0 = time.perf_counter()
     up = esrgan_upscale(net, img, tile=512, overlap=16, wrap_pad=0)

@@ -46,6 +46,7 @@ ROOMS = {  # room type: (width range, depth range, height range)
 # Placement helpers
 # --------------------------------------------------------------------------- #
 def _box(label, ade, x0, z0, w, d, h):
+    """Axis-aligned furniture box record (label, ADE20K class, plan extent, height)."""
     return {"label": label, "ade": ade, "x0": float(x0), "z0": float(z0), "x1": float(x0 + w), "z1": float(z0 + d),
             "h": float(h)}
 
@@ -61,15 +62,19 @@ def _against(wall: str, W: float, D: float, length: float, depth: float, t: floa
 
 
 def _overlap(a, b, gap=GAP):
+    """True if two boxes are closer than `gap` metres in plan view."""
     return not (a["x1"] + gap <= b["x0"] or b["x1"] + gap <= a["x0"] or a["z1"] + gap <= b["z0"] or b["z1"] + gap <= a["z0"])
 
 
 def _inside(b, W, D):
+    """True if the box lies inside the W x D room."""
     return b["x0"] >= -1e-6 and b["z0"] >= -1e-6 and b["x1"] <= W + 1e-6 and b["z1"] <= D + 1e-6
 
 
 class Layout:
+    """Seeded parametric room layout (v2/v3 layout-first mode): room size, door, windows and furniture boxes."""
     def __init__(self, room: str, seed: int):
+        """Draw the room size for `room` from its ranges with a seeded generator and place the door."""
         self.rng = np.random.default_rng(seed)
         (w0, w1), (d0, d1), (h0, h1) = ROOMS[room]
         r = self.rng
@@ -80,6 +85,7 @@ class Layout:
 
     # openings ------------------------------------------------------------- #
     def _door(self):
+        """Place one door on a random wall (not N) away from the corners."""
         wall = self.rng.choice(["S", "E", "W"])
         L = self.W if wall in ("N", "S") else self.D
         c = float(self.rng.uniform(DOOR_W / 2 + 0.2, L - DOOR_W / 2 - 0.2))
@@ -90,6 +96,7 @@ class Layout:
         return d
 
     def window(self, wall: str):
+        """Add a window centred on a free span of `wall`, if the wall is long enough."""
         L = self.W if wall in ("N", "S") else self.D
         if L < WINDOW_W + 0.6:
             return
@@ -116,10 +123,12 @@ class Layout:
         return None
 
     def free_walls(self):
+        """Walls without the door."""
         return [w for w in ("N", "S", "E", "W") if w != self.door["wall"]]
 
     # camera ------------------------------------------------------------- #
     def camera(self):
+        """Panorama camera: the free grid point nearest the room centre, 1.4 m high."""
         best, bd = None, np.inf
         for x in np.linspace(0.6, self.W - 0.6, 25):
             for z in np.linspace(0.6, self.D - 0.6, 25):
@@ -133,11 +142,13 @@ class Layout:
         return np.array([best[0], CAMERA_HEIGHT, best[1]])
 
     def to_dict(self):
+        """JSON-serialisable layout (room, seed, size, camera, boxes, openings)."""
         return {"room": self.room, "seed": self.seed, "W": self.W, "D": self.D, "H": self.H,
                 "camera": self.cam.tolist(), "boxes": self.boxes, "openings": self.openings}
 
 
 def _bedroom(L: Layout):
+    """Bedroom rules: bed against a wall with nightstands, wardrobe, desk with a chair."""
     walls = L.free_walls()
     head = L.rng.choice(walls)
     bw = 1.6 if L.W > 3.4 and L.D > 3.8 else 1.4
@@ -167,6 +178,7 @@ def _bedroom(L: Layout):
 
 
 def _living(L: Layout):
+    """Living-room rules: sofa facing a TV unit with a coffee table between them, armchair, plant, shelf."""
     walls = L.free_walls()
     sofa = L.place("sofa", ADE["sofa"], 2.2, 0.9, 0.85, walls=walls, t=float(L.rng.uniform(0.3, 0.7)))
     if sofa:
@@ -190,6 +202,7 @@ def _living(L: Layout):
 
 
 def _kitchen(L: Layout):
+    """Kitchen rules: counter run with stove and sink, fridge, island if the room is wide enough."""
     walls = L.free_walls()
     w1 = L.rng.choice(walls)
     run = (L.W if w1 in ("N", "S") else L.D) - 0.2
@@ -213,6 +226,7 @@ def _kitchen(L: Layout):
 
 
 def _dining(L: Layout):
+    """Dining-room rules: table in the middle with chairs around it and a sideboard."""
     walls = L.free_walls()
     tw, td = (1.8, 0.9) if L.W >= L.D else (0.9, 1.8)
     t = L.place("dining table", ADE["table"], 0, 0, 0.75, footprint=(L.W / 2 - tw / 2, L.D / 2 - td / 2 + 0.7, tw, td))
@@ -232,6 +246,7 @@ def _dining(L: Layout):
 
 
 def _bathroom(L: Layout):
+    """Bathroom rules: bathtub, toilet and vanity against walls."""
     walls = L.free_walls()
     L.place("bathtub", ADE["bathtub"], 1.7, 0.75, 0.55, walls=walls, t=float(L.rng.choice([0.0, 1.0])))
     L.place("toilet", ADE["toilet"], 0.4, 0.65, 0.75, walls=walls)
@@ -393,6 +408,7 @@ def plan_dict(layout: dict) -> dict:
         furn.append({"rect": r, "observed": r, "completed": False, "centroid": r.mean(0), "label": b["label"]})
 
     class _G:                                                     # empty floor grid (no tint)
+        """Stand-in floor grid with no tint, so floorplan.draw draws the exact layout plan."""
         x0 = y0 = 0.0
         w = h = 1
         cell = 0.01
@@ -401,5 +417,6 @@ def plan_dict(layout: dict) -> dict:
 
 
 def save_json(layout: dict, path) -> None:
+    """Write a layout dict as indented JSON."""
     with open(path, "w", encoding="utf-8") as f:
         json.dump(layout, f, indent=1)

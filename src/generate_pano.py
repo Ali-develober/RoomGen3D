@@ -108,7 +108,9 @@ def set_weights(pipe, mmis_weight: float, pano_weight: float = 1.0) -> None:
 # Circular padding along x
 # --------------------------------------------------------------------------- #
 def _circular_forward(m: nn.Conv2d):
+    """Replace a Conv2d's forward so it pads circularly along x (seamless wrap) and with zeros along y."""
     def forward(x):
+        """Padded convolution: circular along the width when enabled, the original zero padding otherwise."""
         ph, pw = m._pad_orig
         if m._circular:
             x = F.pad(x, (pw, pw, 0, 0), mode="circular")
@@ -132,6 +134,7 @@ def install_circular(*modules) -> None:
 
 
 def set_circular(enabled: bool, *modules) -> None:
+    """Switch circular x-padding on or off in every patched convolution of the given modules."""
     for mod in modules:
         for m in mod.modules():
             if hasattr(m, "_pad_orig"):
@@ -157,6 +160,7 @@ def generate_pano(pipe, room: str, seed: int, mmis_weight: float = 0.0, circular
     set_circular(circular and start == 0, pipe.unet)
 
     def on_step(p, i, t, kw):
+        """Diffusers step callback: turn circular padding on once step `start` is reached."""
         if circular and i + 1 == start:
             set_circular(True, pipe.unet)
         return kw
@@ -240,7 +244,9 @@ def generate_pano_controlled(pipe, room: str, seed: int, control: np.ndarray, sc
 # Super-resolution
 # --------------------------------------------------------------------------- #
 class _RDB(nn.Module):
+    """Residual dense block of Real-ESRGAN's RRDBNet (5 densely connected 3x3 convolutions)."""
     def __init__(self, nf=64, gc=32):
+        """Five 3x3 convolutions with dense connections (nf feature channels, gc growth channels)."""
         super().__init__()
         self.conv1 = nn.Conv2d(nf, gc, 3, 1, 1)
         self.conv2 = nn.Conv2d(nf + gc, gc, 3, 1, 1)
@@ -250,6 +256,7 @@ class _RDB(nn.Module):
         self.lrelu = nn.LeakyReLU(0.2, True)
 
     def forward(self, x):
+        """Dense block output scaled by 0.2 and added to the input (residual)."""
         x1 = self.lrelu(self.conv1(x))
         x2 = self.lrelu(self.conv2(torch.cat((x, x1), 1)))
         x3 = self.lrelu(self.conv3(torch.cat((x, x1, x2), 1)))
@@ -258,11 +265,14 @@ class _RDB(nn.Module):
 
 
 class _RRDB(nn.Module):
+    """Residual-in-residual dense block: three dense blocks with a scaled skip connection."""
     def __init__(self, nf=64):
+        """Three residual dense blocks."""
         super().__init__()
         self.rdb1, self.rdb2, self.rdb3 = _RDB(nf), _RDB(nf), _RDB(nf)
 
     def forward(self, x):
+        """Three dense blocks, scaled by 0.2, plus the input."""
         return self.rdb3(self.rdb2(self.rdb1(x))) * 0.2 + x
 
 
@@ -270,6 +280,7 @@ class RRDBNet(nn.Module):
     """ESRGAN generator (Wang et al., 2018) as used by Real-ESRGAN; x2 works on a pixel-unshuffled input."""
 
     def __init__(self, scale: int = 2, nf: int = 64, nb: int = 23):
+        """Real-ESRGAN generator: pixel-unshuffle input (x2 model), 23 RRDB blocks, two nearest-upsampling stages."""
         super().__init__()
         self.scale = scale
         in_ch = 3 * (4 if scale == 2 else 1)
@@ -283,6 +294,7 @@ class RRDBNet(nn.Module):
         self.lrelu = nn.LeakyReLU(0.2, True)
 
     def forward(self, x):
+        """Super-resolve an RGB tensor in [0, 1] by the network's scale factor."""
         if self.scale == 2:
             x = F.pixel_unshuffle(x, 2)
         feat = self.conv_first(x)
@@ -293,6 +305,7 @@ class RRDBNet(nn.Module):
 
 
 def load_esrgan(device, path: Path = ESRGAN_X2) -> RRDBNet:
+    """Load the Real-ESRGAN x2plus weights into our RRDBNet (fp16 on CUDA, eval mode)."""
     net = RRDBNet(scale=2)
     sd = torch.load(path, map_location="cpu", weights_only=True)
     net.load_state_dict(sd.get("params_ema", sd.get("params", sd)), strict=True)
@@ -335,6 +348,7 @@ def bicubic_unsharp(img: np.ndarray, scale: int = 2, sigma: float = 1.0, amount:
 
 
 def timed(fn, *a, **k):
+    """Call fn(*a, **k) and return (result, seconds), synchronising CUDA for exact GPU timing."""
     if torch.cuda.is_available():
         torch.cuda.synchronize()
     t0 = time.perf_counter()

@@ -7,7 +7,8 @@
       -> Real-ESRGAN x2 -> 4096 x 2048 for the Inside viewer                                  GPU
       -> SegFormer class map of the panorama (class-consistency test of the dollhouse)          GPU
       -> cameras in the scene (src/cameras_v6.py) -> shots: reprojection through the proxy, LaMa holes,
-         SD 1.5 + MMIS LoRA + depth ControlNet on the exact depth, Real-ESRGAN (src/shots_v6.py)  GPU
+         SD 1.5 + depth ControlNet img2img on the exact depth (MMIS LoRA optional; the rule-selected
+         setting in v6_shots_decision.json is no LoRA, strength 0.55), Real-ESRGAN (src/shots_v6.py)  GPU
       -> dollhouse (.glb) + top-down from the textured proxy (src/dollhouse_v6.py)              CPU
       -> floor plan from the layout with every shot cone (src/plan_v6.py)                      CPU
 One GPU model at a time; each is loaded once per request and freed before the next (src/memory.py).
@@ -32,6 +33,8 @@ from . import scene_v6 as S
 
 ROOT = Path(__file__).resolve().parents[1]
 TAB = ROOT / "results" / "tables"
+# Fallbacks only: decision() overrides them with the rule-selected values of results/tables/v6_*_decision.json
+# (shipped: panorama cn_small, scale 0.9, end 1.0, 25 steps; shots no LoRA, strength 0.55).
 DEFAULTS = {"pano": {"cond": "cn_small", "scale": 0.7, "end": 1.0, "steps": 25},
             "shots": {"strength": 0.45, "lora": True, "cn_scale": 0.8}}
 SHOT_ORDER = ["H", "H2", "A", "B", "C", "D"]
@@ -39,6 +42,7 @@ WINDOW_FIX_BELOW = 0.5        # window presence below which the windows are repa
 
 
 def decision(name: str, key: str) -> dict:
+    """Defaults for a stage updated with the rule-selected parameters of its decision JSON (if present)."""
     p = TAB / name
     d = dict(DEFAULTS[key])
     if p.exists():
@@ -59,6 +63,7 @@ def required_models() -> dict:
 
 
 def missing_models() -> list[str]:
+    """Names of required local model files that are not on disk."""
     return [k for k, p in required_models().items() if not Path(p).exists()]
 
 
@@ -67,16 +72,21 @@ class Stopwatch:
     requests were the reason the second room of a run had to wait for RAM)."""
 
     def __init__(self, log=None):
+        """Seconds and memory per stage; `log` receives a line after every stage."""
         self.s, self.mem, self.log = {}, {}, log
 
     def stage(self, name):
+        """Context manager that times the block and records process RSS / free RAM for stage `name`."""
         sw = self
 
         class _C:
+            """Context manager returned by stage()."""
             def __enter__(self_):
+                """Start the timer."""
                 self_.t = time.perf_counter()
 
             def __exit__(self_, *a):
+                """Add the elapsed time and log the memory state."""
                 sw.s[name] = sw.s.get(name, 0.0) + time.perf_counter() - self_.t
                 import psutil
                 rss = psutil.Process().memory_info().rss / 2 ** 30
@@ -97,11 +107,13 @@ def inside_yaw(lay: dict) -> float:
 
 
 def build_scene(prompt: str, seed: int) -> tuple[dict, S.Renderer]:
+    """Layout from the prompt + seed, the proxy 3D scene built from it, and a ray-casting renderer."""
     sc = S.build(LV.generate(prompt, seed))
     return sc, S.Renderer(sc)
 
 
 def panorama(sc: dict, rd: S.Renderer, seed: int, device="cuda", pipe=None) -> tuple[np.ndarray, dict]:
+    """2048 x 1024 SDXL panorama conditioned on the proxy scene's depth (loads and frees SDXL unless `pipe` is given)."""
     from . import pano_v6 as P6
     p = decision("v6_pano_decision.json", "pano")
     lay = sc["layout"]
@@ -146,6 +158,7 @@ def extra_windows(seg: np.ndarray, rd: S.Renderer, lay: dict, min_share: float =
 
 
 def segment(pano: np.ndarray, device="cuda") -> np.ndarray:
+    """SegFormer-B2 ADE20K class map of the panorama (model loaded and freed here)."""
     from . import analysis as an
     model, proc = an.load_segmenter(device)
     seg = an.segment_classes(model, proc, pano, device)

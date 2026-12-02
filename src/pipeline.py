@@ -52,10 +52,12 @@ class Stopwatch:
     """Collects wall-clock seconds per named stage (GPU work is synchronised before reading the clock)."""
 
     def __init__(self):
+        """Empty table of seconds per stage."""
         self.seconds = {}
 
     @contextmanager
     def stage(self, name: str):
+        """Context manager that adds the (CUDA-synchronised) time of the block to stage `name`."""
         if torch.cuda.is_available():
             torch.cuda.synchronize()
         t0 = time.perf_counter()

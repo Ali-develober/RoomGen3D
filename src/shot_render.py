@@ -111,6 +111,7 @@ def rerender(pipe, crop: np.ndarray, z: np.ndarray | None, prompt: str, strength
 
 
 def upscale(net, img: np.ndarray, out_w: int = OUT_W, out_h: int = OUT_H) -> np.ndarray:
+    """Real-ESRGAN upscale of a re-rendered shot to the gallery size (1536 x 1152)."""
     from .shot_enhance import esrgan_shot
     return esrgan_shot(net, img, out_w, out_h)[0]
 

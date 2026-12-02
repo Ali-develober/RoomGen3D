@@ -65,6 +65,7 @@ THRESHOLDS = [0.0, 0.3, 0.4, 0.5, 0.6, 0.7]
 
 
 def room_list(limit=None) -> pd.DataFrame:
+    """Bench rooms (dev / held-out) with their cached analysis paths."""
     rows = []
     for r in mb.rooms().itertuples():
         d = mb.OUT / r.id
@@ -80,6 +81,7 @@ def room_list(limit=None) -> pd.DataFrame:
 
 
 def load_room(r, id2label, net):
+    """Load a room's distance, analysis and v3 build for the object experiment."""
     dist = np.load(r.dist)
     ana = {"class_map": cv2.imread(str(r.ana / "class_v3.png"), cv2.IMREAD_UNCHANGED).astype(np.int32),
            "inst_map": cv2.imread(str(r.ana / "inst_v3.png"), cv2.IMREAD_UNCHANGED).astype(np.int32) - 1,
@@ -123,6 +125,7 @@ def facing_rule_B(s: dict, box: dict) -> np.ndarray:
 
 
 def b_to_cam_xz(v_xz: np.ndarray, box: dict) -> np.ndarray:
+    """Unit plan direction of a box-frame vector in the camera frame."""
     v = np.array([v_xz[0], 0.0, v_xz[1]]) @ box["Q"].T @ box["R"]
     return v[[0, 2]] / max(np.linalg.norm(v[[0, 2]]), 1e-9)
 
@@ -135,6 +138,7 @@ def gt_facing(b: dict, L: dict, near: float = 0.3):
 
 
 def angle(a, b) -> float:
+    """Angle in degrees between two vectors."""
     return float(np.degrees(np.arccos(np.clip(a @ b / max(np.linalg.norm(a) * np.linalg.norm(b), 1e-9), -1, 1))))
 
 
@@ -142,6 +146,7 @@ def angle(a, b) -> float:
 # Full-room render from the centre (shell + textured parts + vertex-coloured objects)
 # --------------------------------------------------------------------------- #
 def render_equirect(tex_mesh: dict, objs: list[dict], box: dict, W: int = 1024, H: int = 512) -> np.ndarray:
+    """Equirectangular ray-cast render of the textured shell plus objects."""
     import open3d as o3d
     sc = o3d.t.geometry.RaycastingScene()
     g0 = sc.add_triangles(o3d.core.Tensor(tex_mesh["vertices"].astype(np.float32)),
@@ -181,6 +186,7 @@ def relief_mask(R: dict, used_instances: set, min_px: int = 150) -> np.ndarray:
 
 
 def models_of(R: dict, objs: list[dict], blocks: list[dict], with_relief: bool, with_ceiling: bool = True):
+    """Meshes of a room for the comparison (shell, blocks, objects, optional relief)."""
     box, dist, hires = R["res"]["box"], R["dist"], R["hires"]
     shell = rb.build_shell(box, hires, dist, texel_m=0.01, max_tex=2048)
     parts = [p for p in shell["parts"] if with_ceiling or p["kind"] != "ceiling"]
@@ -234,6 +240,7 @@ def stage_gen(df: pd.DataFrame, id2label):
 
 
 def choose(per: pd.DataFrame) -> dict:
+    """Rule-based choice of the IoU threshold and block-only classes on the dev rooms."""
     dev = per[(per["set"] == "dev") & per["iou"].notna()]
     th = []
     for t in THRESHOLDS:
@@ -253,6 +260,7 @@ def choose(per: pd.DataFrame) -> dict:
 
 
 def stage_report(df: pd.DataFrame, id2label, sel: dict):
+    """Held-out and demo report: silhouette IoU, full-room render PSNR / SSIM / LPIPS, recall."""
     from torchmetrics.image.lpip import LearnedPerceptualImagePatchSimilarity
     lp = LearnedPerceptualImagePatchSimilarity(net_type="squeeze", normalize=True)
     lpips = lambda x, y: float(lp(*[torch.from_numpy(i).permute(2, 0, 1)[None].float().div(255) for i in (x, y)]))  # noqa: E731
@@ -401,6 +409,7 @@ def dollhouse_render(mesh: dict, objs: list[dict], box: dict, size=(640, 480)) -
 
 
 def main():
+    """Command-line entry point. Real furniture shapes (TripoSR) against the v3 blocks."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--stage", default="all")

@@ -177,6 +177,7 @@ class Grid:
     """Top-down grid (CELL m per cell) covering a set of plan points."""
 
     def __init__(self, xy: np.ndarray, margin: float = 0.5, cell: float = CELL):
+        """Top-down grid that covers the points `xy` plus a margin, with square cells of `cell` metres."""
         self.cell = cell
         self.x0, self.y0 = xy.min(0) - margin
         x1, y1 = xy.max(0) + margin
@@ -184,17 +185,20 @@ class Grid:
         self.h = int(np.ceil((y1 - self.y0) / cell)) + 1
 
     def index(self, xy: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Row and column of the grid cell of every point (clipped to the grid)."""
         c = np.clip(((xy[:, 0] - self.x0) / self.cell).astype(int), 0, self.w - 1)
         r = np.clip(((xy[:, 1] - self.y0) / self.cell).astype(int), 0, self.h - 1)
         return r, c
 
     def occupancy(self, xy: np.ndarray) -> np.ndarray:
+        """Binary occupancy image: 1 where at least one point falls into the cell."""
         occ = np.zeros((self.h, self.w), np.uint8)
         r, c = self.index(xy)
         occ[r, c] = 1
         return occ
 
     def centres(self, occ: np.ndarray) -> np.ndarray:
+        """Metric (x, y) centres of the occupied cells of `occ`."""
         r, c = np.nonzero(occ)
         return np.stack([self.x0 + (c + 0.5) * self.cell, self.y0 + (r + 0.5) * self.cell], -1)
 

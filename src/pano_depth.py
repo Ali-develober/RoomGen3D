@@ -52,6 +52,7 @@ MAX_DIST = 20.0
 # Method A
 # --------------------------------------------------------------------------- #
 def view_images(pano: np.ndarray, views=VIEWS, fov: float = VIEW_FOV, size: int = VIEW_SIZE) -> list[np.ndarray]:
+    """Perspective views (fov, size) of the panorama for the given (yaw, pitch) list."""
     return [eq.e2p(pano, fov, y, p, size) for y, p in views]
 
 
@@ -178,6 +179,7 @@ def align_views(D: np.ndarray, W: np.ndarray, shift: bool = False, irls: int = 3
 
 
 def blend(D: np.ndarray, W: np.ndarray, scale=None, shift=None) -> np.ndarray:
+    """Feather-weighted blend of per-view distance maps after per-view scale and shift."""
     n = len(D)
     s = np.ones(n) if scale is None else scale
     t = np.zeros(n) if shift is None else shift

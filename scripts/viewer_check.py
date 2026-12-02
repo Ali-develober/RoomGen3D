@@ -44,10 +44,12 @@ MAGENTA = "#ff00ff"
 
 
 def rgb(p):
+    """Read an image file as RGB."""
     return cv2.cvtColor(cv2.imread(str(p)), cv2.COLOR_BGR2RGB)
 
 
 def serve():
+    """Serve the project root over HTTP on a free port."""
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))
     handler.log_message = lambda *a, **k: None
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), handler)
@@ -56,6 +58,7 @@ def serve():
 
 
 def page_html(src: str) -> str:
+    """Minimal page with one <model-viewer> for a .glb."""
     return (f'<!doctype html><html><head><meta charset="utf-8"><script type="module" src="{MV_JS}"></script>'
             '<style>body{margin:0;background:#fff} model-viewer{width:900px;height:675px;display:block}</style>'
             f'</head><body><model-viewer id="mv" src="{src}" camera-controls interaction-prompt="none" '
@@ -64,6 +67,7 @@ def page_html(src: str) -> str:
 
 
 def shoot(page, url: str, views: list[dict], bg: str) -> list[np.ndarray]:
+    """Screenshots of the viewer at the given camera poses on a given background."""
     page.goto(url)
     page.wait_for_function("() => { const m = document.getElementById('mv'); return m && m.loaded; }", timeout=120000)
     out = []
@@ -79,11 +83,13 @@ def shoot(page, url: str, views: list[dict], bg: str) -> list[np.ndarray]:
 
 
 def magenta_share(img: np.ndarray) -> float:
+    """Share of pure-magenta pixels (background showing through holes)."""
     m = (img[..., 0] > 235) & (img[..., 1] < 25) & (img[..., 2] > 235)
     return float(m.mean())
 
 
 def main():
+    """Command-line entry point. The viewers opened in a real browser (headed Chromium via Playwright)."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--headless", action="store_true")
     args = ap.parse_args()

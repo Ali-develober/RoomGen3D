@@ -24,6 +24,7 @@ FIG, TAB = ROOT / "results" / "figures", ROOT / "results" / "tables"
 
 
 def main():
+    """Command-line entry point. After LoRA training: final loss curve + one figure comparing validation grids across steps."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", default="lora_mmis")
     ap.add_argument("--steps", type=int, nargs="+", default=[0, 1000, 2000, 3000])

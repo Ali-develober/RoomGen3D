@@ -87,6 +87,7 @@ def validity_of(shot: dict, class_map, inst_map, instances, id2label, dist, box,
 
 
 def caption(shot: dict) -> str:
+    """Gallery caption of a v5 design shot with its framing measures."""
     m = shot["measures"]
     if shot["kind"] == "hero":
         s = f"H: hero view ({m['inst']} furniture pieces, main piece {100 * m['v_main_share']:.0f} % of the frame, " \

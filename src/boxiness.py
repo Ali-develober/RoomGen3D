@@ -28,6 +28,7 @@ def box_exit(dirs_B: np.ndarray, box: dict) -> np.ndarray:
 
 
 def score(dist: np.ndarray, class_map: np.ndarray, id2label: dict, box: dict | None = None) -> dict:
+    """Boxiness of one candidate panorama: mean of wall fit, enclosed share and detected sides / 4 (higher = one closed room)."""
     from .floorplan import WALL_CLASSES, class_ids
     box = box or rb.fit_box(dist, class_map, id2label)
     H, W = dist.shape

@@ -51,6 +51,7 @@ W, H = se.OUT_W, se.OUT_H
 
 
 def rooms(cache: Path):
+    """Demo rooms with their cached panoramas and analysis."""
     out = []
     for prompt, seed in pl.DEMO_PROMPTS:
         d = ROOT / "outputs/room360" / pl.slug(prompt, seed)
@@ -66,6 +67,7 @@ def rooms(cache: Path):
 
 
 def shots_for(r, id2label, pano):
+    """Design shots of a room at 1024 px for the enhancement comparison."""
     dist = np.load(r["dist"])
     cm = cv2.imread(str(r["ana"] / "class_v3.png"), cv2.IMREAD_UNCHANGED).astype(np.int32)
     inst = cv2.imread(str(r["ana"] / "inst_v3.png"), cv2.IMREAD_UNCHANGED).astype(np.int32) - 1
@@ -76,6 +78,7 @@ def shots_for(r, id2label, pano):
 
 
 def main():
+    """Command-line entry point. Sharper design shots (perspective shots only)."""
     import piq
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", default=str(Path.home() / "AppData/Local/Temp/roomgen_shot_cache"))

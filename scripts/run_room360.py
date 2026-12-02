@@ -38,10 +38,12 @@ OUT = ROOT / "outputs" / "room360"
 
 
 def rgb(path):
+    """Read an image file as RGB."""
     return cv2.cvtColor(cv2.imread(str(path)), cv2.COLOR_BGR2RGB)
 
 
 def gpu_stage(name, loader, items, fn, out_name, saver, timing, vram):
+    """Run one GPU stage over all rooms with one model load (resumable), recording time and VRAM."""
     todo = [(p, s, d) for p, s, d in items if not (d / out_name).exists()]
     if not todo:
         return
@@ -69,6 +71,7 @@ def gpu_stage(name, loader, items, fn, out_name, saver, timing, vram):
 
 
 def main():
+    """Command-line entry point. 360 degree room mode on the six demo prompts (same prompts and seeds as the Quick mode)."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=None)
     args = ap.parse_args()
@@ -92,6 +95,7 @@ def main():
     seg_holder = {}
 
     def load_seg():
+        """Load the segmenter once."""
         seg_holder["m"] = an.load_segmenter(device)
         return seg_holder["m"]
     gpu_stage("segmentation", load_seg, items,

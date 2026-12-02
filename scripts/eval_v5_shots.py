@@ -52,15 +52,18 @@ XL_STRENGTHS = [0.3, 0.45]
 
 
 def selected() -> dict:
+    """Selected camera / hero per room from the v5 room build."""
     return json.loads((ROOMS / "selected.json").read_text())
 
 
 def pano_path(rid, name):
+    """Panorama of a room before or after refinement."""
     gen = p5.source()
     return ROOT / "outputs/v5_pano" / gen / f"{rid}.png" if name == "before" else ROOMS / rid / f"{name}.png"
 
 
 def stage_crops(df):
+    """Raw shot crops of every room (resumable)."""
     sel = selected()
     todo = [r for r in df.itertuples() if r.id in sel and not (OUT / r.id / "meta.json").exists()]
     if not todo:
@@ -93,6 +96,7 @@ def stage_crops(df):
 
 
 def shots_of(df):
+    """(room, shot) pairs of the experiment."""
     out = []
     for r in df.itertuples():
         mp = OUT / r.id / "meta.json"
@@ -103,6 +107,7 @@ def shots_of(df):
 
 
 def stage_render(df, configs):
+    """Re-render every shot with every configuration (resumable)."""
     items = shots_of(df)
     net = gp.load_esrgan(DEVICE)
     # esrgan baseline (cheap)
@@ -160,6 +165,7 @@ def depth_err(a: np.ndarray, b: np.ndarray) -> float:
 
 
 def stage_metrics(df, configs):
+    """BRISQUE, CLIP, edge F1 and depth drift of every re-rendered shot."""
     from src import depth as dp
     path = OUT / "metrics.csv"
     have = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=["id", "letter", "config"])
@@ -198,6 +204,7 @@ def stage_metrics(df, configs):
 
 
 def report(df, tag="v5_shots"):
+    """KID per configuration, summary table and decision JSON."""
     met = pd.read_csv(OUT / "metrics.csv")
     hold = ev.load_holdout(ROOT / "data/mmis/fid_holdout.csv", ROOT / "data/mmis")
     rows = []
@@ -236,6 +243,7 @@ def report(df, tag="v5_shots"):
 
 
 def figure(df, configs, tag="v5_shots", n=4):
+    """Hero crops of every configuration for a few rooms."""
     items = [(r, s) for r, s in shots_of(df) if s["kind"] == "hero"][:n]
     cols = ["raw"] + configs
     fig, axes = plt.subplots(len(items), len(cols), figsize=(4.2 * len(cols), 3.4 * len(items)), dpi=90, squeeze=False)
@@ -255,6 +263,7 @@ def figure(df, configs, tag="v5_shots", n=4):
 
 
 def main():
+    """Command-line entry point. Real detail in the 2D design shots (re-rendering instead of upscaling only)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", default="all")
     ap.add_argument("--sets", nargs="+", default=["dev"])

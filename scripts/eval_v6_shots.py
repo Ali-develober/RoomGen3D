@@ -86,12 +86,14 @@ def prep(df, pano_cfg):
 
 
 def load_prep(rid):
+    """Cached reprojection inputs of a room."""
     z = np.load(OUT / "_prep" / f"{rid}.npz")
     meta = json.loads((OUT / "_prep" / f"{rid}.json").read_text())
     return z, meta
 
 
 def render(df, configs):
+    """Re-render all shots with each configuration (LoRA on / off x strengths), resumable."""
     for lora in (1, 0):
         cs = [c for c in configs if c.startswith(f"lora{lora}")]
         todo = [(c, r) for c in cs for r in df.itertuples()
@@ -123,6 +125,7 @@ def render(df, configs):
 
 
 def inst_edges(inst):
+    """Boundary pixels of an instance map."""
     e = np.zeros(inst.shape, bool)
     e[:, 1:] |= inst[:, 1:] != inst[:, :-1]
     e[1:, :] |= inst[1:, :] != inst[:-1, :]
@@ -130,6 +133,7 @@ def inst_edges(inst):
 
 
 def metrics(df, configs):
+    """Consistency (dLab, LPIPS), depth AbsRel, edge recall, BRISQUE, sharpness per shot."""
     from torchmetrics.image.lpip import LearnedPerceptualImagePatchSimilarity
     lp = LearnedPerceptualImagePatchSimilarity(net_type="squeeze", normalize=True).to(DEVICE)
     dm, dproc = dp.load_depth_model("depth_anything", DEVICE)
@@ -177,6 +181,7 @@ def metrics(df, configs):
 
 
 def clip_kid(df, configs) -> pd.DataFrame:
+    """CLIP Score per shot and KID per configuration."""
     per = pd.read_csv(C.TAB / "v6_shots_per_shot.csv")
     model, proc = ev.load_clip(DEVICE)
     prompts = dict(zip(df.id, df.prompt))
@@ -202,6 +207,7 @@ def clip_kid(df, configs) -> pd.DataFrame:
 
 
 def summarize(df, configs, kid: pd.DataFrame | None):
+    """Mean metrics per configuration and the rule-based selection."""
     per = pd.read_csv(C.TAB / "v6_shots_per_shot.csv")
     per = per[per.id.isin(df.id) & per.config.isin(configs)]
     cols = ["dlab", "lpips", "depth_absrel", "edge_recall", "brisque", "sharpness", "clip", "covis"]
@@ -234,6 +240,7 @@ def summarize(df, configs, kid: pd.DataFrame | None):
 
 
 def main():
+    """Command-line entry point. Design shots from cameras placed in the scene - sweep and selection."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--pano", required=True)
     ap.add_argument("--set", default="dev")

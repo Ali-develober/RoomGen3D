@@ -25,6 +25,7 @@ DEFAULT_SEL = {"w_area": 0.0, "w_near": 0.0}      # v4 = boxiness only; v5 weigh
 
 
 def furniture_mask(class_map: np.ndarray, id2label: dict) -> np.ndarray:
+    """Boolean mask of every pixel whose ADE20K class is a furniture class."""
     from .floorplan import FURNITURE, class_ids
     return np.isin(class_map, class_ids(id2label, set(FURNITURE)))
 

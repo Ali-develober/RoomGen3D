@@ -56,6 +56,7 @@ TEXTURE_JPEG_QUALITY = 95
 
 
 def _ellipse(k: int) -> np.ndarray:
+    """Elliptical k x k structuring element."""
     return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
 
 
@@ -105,6 +106,7 @@ def depth_cuts(depth: np.ndarray, edges: np.ndarray | None = None, weak: float =
         near_edge = cv2.dilate(edges.astype(np.uint8), np.ones((2 * CUT_EDGE_DIST + 1,) * 2, np.uint8)) > 0
 
     def step(a, b):
+        """Relative depth step between neighbouring vertices (max / min - 1)."""
         return np.maximum(a, b) / np.maximum(np.minimum(a, b), 1e-6) - 1
 
     rh, rv = step(d[:, :-1], d[:, 1:]), step(d[:-1], d[1:])
@@ -220,6 +222,7 @@ def fit_room_planes(depth: np.ndarray, masks: dict, k: tuple) -> list[dict]:
     planes = []
 
     def check(kind, n, d, share, rms, ok, reason):
+        """Accept or reject a fitted plane (orientation, support, share of geometry behind it) and record why."""
         den = rays @ n
         zp = np.where(den < -1e-6, -d / np.minimum(den, -1e-6), np.inf)
         behind = float(np.mean(np.isfinite(zp) & (depth > zp * 1.10)))
@@ -230,6 +233,7 @@ def fit_room_planes(depth: np.ndarray, masks: dict, k: tuple) -> list[dict]:
         return ok
 
     def sample(mask):
+        """Points of an eroded mask, subsampled to at most 60 000 for RANSAC."""
         p = pts[cv2.erode(mask.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0]     # stay off the mask borders
         return p if len(p) <= 60_000 else p[rng.choice(len(p), 60_000, replace=False)]
 
@@ -364,6 +368,7 @@ def build_textured_mesh(depth: np.ndarray, rgb: np.ndarray, edges: np.ndarray | 
     cut_h, cut_v = depth_cuts(d0, e0, weak)
 
     def up(m):                                           # coarse mask -> full-resolution mask
+        """Coarse mask -> full-resolution mask (nearest neighbour)."""
         return cv2.resize(m.astype(np.uint8), (ww, hh), interpolation=cv2.INTER_NEAREST) > 0
 
     layers = [{"depth": d0, "valid": np.ones((h, w), bool), "tex": rgb}]

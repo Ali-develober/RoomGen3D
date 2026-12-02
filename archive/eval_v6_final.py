@@ -58,6 +58,7 @@ DOWNLOADS = {"cn_mid": ("diffusers/controlnet-depth-sdxl-1.0-mid", "cn_depth_sdx
 
 
 def rooms(ids=None, sets=None) -> pd.DataFrame:
+    """Room table of the v6 re-measurement (optionally filtered by id or set)."""
     df = C.rooms()
     if sets:
         df = df[df.set.isin(sets)]
@@ -67,11 +68,13 @@ def rooms(ids=None, sets=None) -> pd.DataFrame:
 
 
 def write_meta(p: Path, **kw):
+    """Write a metadata JSON."""
     p.write_text(json.dumps(kw, indent=1, default=float))
 
 
 # --------------------------------------------------------------------------- downloads
 def stage_download():
+    """Re-download the sweep's other depth conditionings (ControlNet mid, T2I adapter)."""
     from huggingface_hub import hf_hub_download
     for cond, (repo, folder) in DOWNLOADS.items():
         d = ROOT / "checkpoints" / folder
@@ -88,6 +91,7 @@ def stage_download():
 
 # --------------------------------------------------------------------------- v6 generation
 def stage_gen_v6(df):
+    """Generate the final v6 panoramas (final prompt order, window repair) for every room."""
     from src import pano_v6 as P6
     from src import pipeline_v6 as P
     from src import scene_v6 as S
@@ -149,6 +153,7 @@ def stage_post_v6(df):
 
 # --------------------------------------------------------------------------- v5
 def stage_gen_v5(df):
+    """Generate the v5 panoramas of the same rooms and seeds."""
     from src import generate_pano_xl as gx
     from src import pipeline_v5 as p5v
     gen = p5v.source()
@@ -175,6 +180,7 @@ def stage_gen_v5(df):
 
 
 def stage_pick_v5(df):
+    """Pick the v5 candidate the v5 pipeline would keep."""
     import torch
     from src import analysis as an
     from src import camera_v5 as cam
@@ -207,6 +213,7 @@ def stage_pick_v5(df):
 
 # --------------------------------------------------------------------------- sweep configs on held-out
 def stage_gen_sweep(df):
+    """Generate the other sweep configurations on the held-out rooms."""
     others = [c for c in SWEEP if c != SELECTED]
     for c in others:                                         # one config dir per entry, as in the sweep
         (OUT / c).mkdir(parents=True, exist_ok=True)
@@ -241,6 +248,7 @@ def stage_gen_sweep(df):
 
 # --------------------------------------------------------------------------- metrics
 def stage_metrics(df, cfgs):
+    """Panorama metrics of every configuration (same code as eval_v6_pano)."""
     for c in cfgs:
         sub = df[[(OUT / c / f"{r.id}.jpg").exists() for r in df.itertuples()]]
         if len(sub):
@@ -265,6 +273,7 @@ def apply_rule(s: pd.DataFrame) -> tuple[pd.Series, list]:
 
 
 def rule_heldout(per: pd.DataFrame, kid: pd.DataFrame, n_boot: int = 1000) -> dict:
+    """Evaluate the post-hoc ranking rule once on the held-out rooms (bootstrap)."""
     test = per[(per.set == "test") & per.config.isin(SWEEP)]
     cols = ["depth_absrel", "depth_d1", "inst_iou", "struct_recall", "straight_share", "window_share_gen",
             "window_share_proxy", "brisque", "seam_ratio", "clip"]
@@ -303,6 +312,7 @@ def rule_heldout(per: pd.DataFrame, kid: pd.DataFrame, n_boot: int = 1000) -> di
 
 
 def stage_report(df):
+    """Write the re-measurement tables."""
     cfgs = ["v5_final", SELECTED, "v6_final"] + [c for c in SWEEP if c != SELECTED]
     per, _ = E.report([c for c in cfgs if (OUT / c / "metrics.csv").exists()], df, tag="v6_final_pano")
     # timing breakdown from the .json files
@@ -354,6 +364,7 @@ def figure(df):
 
 
 def main():
+    """Command-line entry point. Post-freeze measurement of the v6 panorama (tag v6-final; no pipeline code, default or app behaviour is changed here)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", required=True)
     ap.add_argument("--ids", default="")

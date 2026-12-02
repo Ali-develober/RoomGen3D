@@ -78,6 +78,7 @@ def coverage(w: int = 512, h: int = 256) -> dict:
 
 
 def extract_views(texture: np.ndarray, size: int = IN_SIZE) -> list[np.ndarray]:
+    """The 26 overlapping 75 deg perspective views of the texture used for refinement."""
     return [eq.e2p(texture, VIEW_FOV, y, p, size) for y, p in view_grid()]
 
 
@@ -89,6 +90,7 @@ def esrgan_view(net, img: np.ndarray, tile: int = 512, overlap: int = 16) -> np.
 
 
 def bicubic_view(img: np.ndarray) -> np.ndarray:
+    """Bicubic x2 upscaling of one view (baseline)."""
     return cv2.resize(img, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
 
 
@@ -111,6 +113,7 @@ def low_freq_lock(src: np.ndarray, ref: np.ndarray, sigma: float = LOCK_SIGMA) -
 
 @torch.inference_mode()
 def img2img_view(pipe, img: np.ndarray, prompt: str, strength: float, seed: int, lock: bool = True) -> np.ndarray:
+    """SD img2img detail pass on one 512 px view; with `lock` only the detail band above a 2 px Gaussian is kept."""
     from PIL import Image
     gen = torch.Generator(pipe.device).manual_seed(int(seed))
     out = pipe(prompt=prompt + I2I_SUFFIX, negative_prompt=I2I_NEGATIVE, image=Image.fromarray(img),
@@ -123,6 +126,7 @@ def img2img_view(pipe, img: np.ndarray, prompt: str, strength: float, seed: int,
 
 
 def _wrap_pad(a: np.ndarray, p: int) -> np.ndarray:
+    """Pad an image left / right with columns from the opposite border (equirectangular wrap)."""
     return cv2.copyMakeBorder(a, 0, 0, p, p, cv2.BORDER_WRAP)
 
 
@@ -193,6 +197,7 @@ _G5 = None
 
 
 def _blur_t(x):
+    """5x5 binomial blur of a torch image batch (Laplacian-pyramid kernel)."""
     import torch.nn.functional as F
     global _G5
     if _G5 is None or _G5.device != x.device:
@@ -204,15 +209,18 @@ def _blur_t(x):
 
 
 def _down_t(x):
+    """Blur and decimate by 2 (one Gaussian-pyramid level, torch)."""
     return _blur_t(x)[..., ::2, ::2]
 
 
 def _up_t(x, size):
+    """Upsample to `size` and blur (torch)."""
     import torch.nn.functional as F
     return _blur_t(F.interpolate(x, size=size, mode="bilinear", align_corners=False))
 
 
 def _gauss_pyr_t(x, levels):
+    """Gaussian pyramid with `levels` extra levels (torch)."""
     g = [x]
     for _ in range(levels):
         g.append(_down_t(g[-1]))
@@ -220,11 +228,13 @@ def _gauss_pyr_t(x, levels):
 
 
 def _lap_pyr_t(x, levels):
+    """Laplacian pyramid (band-pass levels + low-pass residual), torch."""
     g = _gauss_pyr_t(x, levels)
     return [g[k] - _up_t(g[k + 1], g[k].shape[-2:]) for k in range(levels)] + [g[-1]]
 
 
 def _collapse_t(lap):
+    """Rebuild an image from its Laplacian pyramid (torch)."""
     a = lap[-1]
     for k in range(len(lap) - 2, -1, -1):
         a = _up_t(a, lap[k].shape[-2:]) + lap[k]
@@ -232,6 +242,7 @@ def _collapse_t(lap):
 
 
 def _wrap_pad_t(x, p):
+    """Wrap-pad a torch image by p columns on both sides."""
     return torch.cat([x[..., -p:], x, x[..., :p]], -1)
 
 
@@ -282,6 +293,7 @@ def blend_cpu(views: list[np.ndarray], base: np.ndarray, out_w: int = OUT_W, out
 
 
 def _gauss_pyr(a: np.ndarray, levels: int) -> list[np.ndarray]:
+    """Gaussian pyramid with OpenCV pyrDown."""
     g = [a]
     for _ in range(levels):
         g.append(cv2.pyrDown(g[-1]))
@@ -289,12 +301,14 @@ def _gauss_pyr(a: np.ndarray, levels: int) -> list[np.ndarray]:
 
 
 def _lap_pyr(a: np.ndarray, levels: int) -> list[np.ndarray]:
+    """Laplacian pyramid with OpenCV pyrDown / pyrUp."""
     g = _gauss_pyr(a, levels)
     lap = [g[k] - cv2.pyrUp(g[k + 1], dstsize=g[k].shape[1::-1]) for k in range(levels)]
     return lap + [g[-1]]
 
 
 def _collapse(lap: list[np.ndarray]) -> np.ndarray:
+    """Rebuild an image from its Laplacian pyramid (OpenCV)."""
     a = lap[-1]
     for k in range(len(lap) - 2, -1, -1):
         a = cv2.pyrUp(a, dstsize=lap[k].shape[1::-1]) + lap[k]
@@ -362,6 +376,7 @@ def edge_f1(ref: np.ndarray, test: np.ndarray, tol: float = 2.0, size: tuple = (
     """Structural edges (Canny after a 1.5 px blur at 1024 x 512, so new fine texture does not count) of both;
     F1 of edge pixels matched within tol pixels: does the geometry stay where it was?"""
     def edges(x):
+        """Canny edges (sigma 1.5 blur, thresholds 40 / 100) at the comparison size."""
         g = cv2.cvtColor(cv2.resize(x, size, interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2GRAY)
         return cv2.Canny(cv2.GaussianBlur(g, (0, 0), 1.5), 40, 100) > 0
     e1, e2 = edges(ref), edges(test)

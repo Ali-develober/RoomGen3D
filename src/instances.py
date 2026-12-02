@@ -141,16 +141,20 @@ def run_views(model, proc, pano: np.ndarray, device, views=VIEWS, fov: float = F
 # Merging onto the panorama
 # --------------------------------------------------------------------------- #
 class _UF:
+    """Minimal union-find (disjoint sets) used to merge instance segments across views."""
     def __init__(self, n):
+        """n singleton sets."""
         self.p = list(range(n))
 
     def find(self, a):
+        """Root of element a, with path halving."""
         while self.p[a] != a:
             self.p[a] = self.p[self.p[a]]
             a = self.p[a]
         return a
 
     def union(self, a, b):
+        """Join the sets of a and b."""
         self.p[self.find(a)] = self.find(b)
 
 
