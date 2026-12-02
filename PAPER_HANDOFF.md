@@ -6,7 +6,7 @@ for this handoff on 2 Dec 2026 are marked **(new, 2 Dec 2026)**.
 
 - Project: *RoomGen3D: Text-Driven 2D & 3D Interior Design Generation with Image-Processing Enhancement*
 - Course: ARTI 403 – Image Processing, Imam Abdulrahman Bin Faisal University
-- Team: [NAME / ID] (leader), [NAME / ID], [NAME / ID], [NAME / ID] — *placeholders, fill in*
+- Team: Ali Jafar Altaweel (2240006456, team leader), Danyal Salman Alhashem (2240002713), Mohammed Moayed Alqurini (2240007325), Danial Adel Alsaeed (2240007144), Fadhel Abbas Al Asaad (2240002437), Hussain Aman AlHashem (2240006192)
 - Code: https://github.com/Ali-develober/RoomGen3D (pipeline frozen at git tag `v6-final`; submission tag `submission`)
 - Figures: `paper_assets/` (16 PNGs, 300 dpi, captions in `paper_assets/CAPTIONS.md`)
 

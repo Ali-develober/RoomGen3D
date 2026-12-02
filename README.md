@@ -1,7 +1,7 @@
 # RoomGen3D: Text-Driven 2D & 3D Interior Design Generation with Image-Processing Enhancement
 
 **Course:** ARTI 403 – Image Processing | Imam Abdulrahman Bin Faisal University
-**Team:** [NAME / ID], [NAME / ID], [NAME / ID] | **Team Leader:** [NAME / ID]
+**Team Leader:** Ali Jafar Altaweel (2240006456) | **Team:** Danyal Salman Alhashem (2240002713), Mohammed Moayed Alqurini (2240007325), Danial Adel Alsaeed (2240007144), Fadhel Abbas Al Asaad (2240002437), Hussain Aman AlHashem (2240006192)
 
 ---
 
